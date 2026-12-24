@@ -75,7 +75,7 @@ export const projects: readonly Project[] = [
       'Engines plug in behind one registry, so a new one needs no queue or runtime changes.',
     ],
     stack: ['TypeScript', 'Python', 'Next.js', 'Fastify', 'PostgreSQL', 'Redis', 'Pydantic'],
-    status: 'Pipeline is real; the extraction engine is still a fixture',
+    status: 'Extraction engine still mocked',
     repo: `${GITHUB}/Shade`,
   },
   {

@@ -137,6 +137,9 @@
   filter: blur(3px) brightness(0.7);
   transition: filter 0.9s var(--ease-out);
 }
+[data-theme='light'] [data-phase='open'] .map-layers {
+  filter: blur(3px) saturate(0.75);
+}
 .route {
   position: absolute;
   inset: 0;
@@ -264,7 +267,8 @@
 }
 [data-phase='plotting'] .marker[data-outside],
 [data-phase='driving'] .marker[data-outside],
-[data-phase='arriving'] .marker[data-outside] {
+[data-phase='arriving'] .marker[data-outside],
+[data-phase='open'] .marker[data-outside] {
   visibility: hidden;
 }
 .marker[aria-disabled] {
@@ -353,6 +357,12 @@
   bottom: 1.25rem;
   display: grid;
   gap: 0.6rem;
+}
+.map-controls {
+  transition: opacity 0.3s;
+}
+[data-phase='open'] .map-controls {
+  opacity: 0;
 }
 .map-controls button {
   display: grid;
@@ -512,7 +522,15 @@
   .map-controls {
     right: 0.75rem;
     bottom: 0.75rem;
+    grid-auto-flow: column;
     gap: 0.45rem;
+  }
+  .map-controls__zoom {
+    grid-auto-flow: column;
+    direction: rtl;
+  }
+  .work__header[data-hidden] {
+    opacity: 1;
   }
   .zoom-level {
     display: none;

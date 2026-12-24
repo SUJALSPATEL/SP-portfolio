@@ -5,7 +5,7 @@ import { Journey, type JourneyPhase } from '@/map/journey'
 /** Where a destination rests on screen, leaving room for its card. */
 function restingOffset(camera: MapCamera) {
   const { width, height } = camera.viewport
-  return width >= 900 ? { x: -width * 0.33, y: 0 } : { x: 0, y: -height * 0.4 }
+  return width >= 900 ? { x: -width * 0.33, y: 0 } : { x: 0, y: 92 - height / 2 }
 }
 
 export function useJourney(camera: MapCamera) {

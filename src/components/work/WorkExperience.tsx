@@ -7,6 +7,7 @@ import { DestinationList } from './DestinationList'
 import { InteractiveMap } from './InteractiveMap'
 import { MapControls } from './MapControls'
 import { PlayerMarker } from './PlayerMarker'
+import { ProjectDetailCard } from './ProjectDetailCard'
 import { ProjectMarker } from './ProjectMarker'
 import { RouteAnimator } from './RouteAnimator'
 import { useJourney } from './useJourney'
@@ -68,11 +69,6 @@ export function WorkExperience({ active }: { active: boolean }) {
     requestAnimationFrame(() => marker?.focus({ preventScroll: true }))
   }, [journey, selected, showOverview])
 
-  // Nothing to show at the destination yet: return to the overview.
-  useEffect(() => {
-    if (open) close()
-  }, [open, close])
-
   useEffect(() => {
     if (!travelling && !open) return
     const onKeyDown = (event: KeyboardEvent) => {
@@ -91,7 +87,9 @@ export function WorkExperience({ active }: { active: boolean }) {
         <p aria-live="polite">
           {travelling && selected
             ? `Driving to ${selected.name}`
-            : 'Pick a place and I’ll drive you there.'}
+            : open && selected
+              ? `You’re at ${selected.name}`
+              : 'Pick a place and I’ll drive you there.'}
         </p>
         {travelling && (
           <button type="button" className="text-link" onClick={() => journey.skip()}>
@@ -126,6 +124,7 @@ export function WorkExperience({ active }: { active: boolean }) {
           </InteractiveMap>
           <MapControls camera={camera} onReset={showOverview} onLocate={goToPlayer} />
         </div>
+        <ProjectDetailCard project={open ? selected : null} onClose={close} />
       </div>
 
       <div className="work__places" inert={open}>
