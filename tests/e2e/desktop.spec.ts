@@ -34,20 +34,23 @@ test('the moon switches the theme and the choice survives a reload', async ({ pa
   await expect(html).toHaveAttribute('data-theme', 'light')
 })
 
-test('selecting a project drives there and opens its card', async ({ page }) => {
+test('selecting a project switches to it and opens its card', async ({ page }) => {
   await openWork(page)
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Skimroom, Pasadena' }).click()
-  await expect.poll(() => phase(page)).toBe('driving')
+  await expect.poll(() => phase(page)).toBe('crossing')
+  // High above the city, out of focus, with the route running out below.
+  expect(await page.locator('.map-layers').evaluate((el) => el.style.filter)).toContain('blur')
   const before = await page.locator('.route__line').evaluate((el) => parseFloat(el.style.strokeDasharray))
-  await page.waitForTimeout(700)
+  await page.waitForTimeout(500)
   const after = await page.locator('.route__line').evaluate((el) => parseFloat(el.style.strokeDasharray))
   expect(after).toBeLessThan(before)
 
   const card = page.getByRole('dialog', { name: 'Skimroom' })
   await expect(card).toBeVisible({ timeout: 9000 })
   await expect(card).toBeFocused()
+  await expect.poll(() => page.locator('.map-layers').evaluate((el) => el.style.filter)).toBe('')
   await expect(card.getByRole('link', { name: 'View on GitHub' })).toHaveAttribute(
     'href',
     'https://github.com/SUJALSPATEL/Skimroom',
@@ -57,10 +60,8 @@ test('selecting a project drives there and opens its card', async ({ page }) => 
 test('closing keeps the position and the next trip starts there', async ({ page }) => {
   await openWork(page)
   await page.getByRole('button', { name: 'Shade', exact: true }).click()
-  await page.getByRole('button', { name: 'Skip the drive' }).click()
-  // Skipping plotting continues into the drive, which can be skipped as well.
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog', { name: 'Shade' })).toBeVisible({ timeout: 9000 })
+  await page.getByRole('button', { name: 'Skip ahead' }).click()
+  await expect(page.getByRole('dialog', { name: 'Shade' })).toBeVisible({ timeout: 1500 })
   await page.getByRole('button', { name: 'Back to map' }).click()
 
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -138,7 +139,7 @@ test('contact links point at the configured profiles', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Gmail/ })).toHaveAttribute('href', /^mailto:/)
 })
 
-test('reduced motion skips the drive but still arrives', async ({ page }) => {
+test('reduced motion skips the camera move but still arrives', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/#work')
   await page.getByRole('button', { name: 'Lumen-ex, Long Beach' }).click()

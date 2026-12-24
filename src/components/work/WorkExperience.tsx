@@ -7,6 +7,7 @@ import { WORLD } from '@/map/world'
 import { DestinationList } from './DestinationList'
 import { InteractiveMap } from './InteractiveMap'
 import { MapControls } from './MapControls'
+import { MapLegend } from './MapLegend'
 import { PlayerMarker } from './PlayerMarker'
 import { ProjectDetailCard } from './ProjectDetailCard'
 import { ProjectMarker } from './ProjectMarker'
@@ -22,6 +23,7 @@ const CONTENT = {
   maxY: places.maxY + 90,
 }
 const OPENING_ZOOM = 1.7
+const START_DISTRICT = 'Culver City'
 
 export function WorkExperience({ active }: { active: boolean }) {
   const [camera] = useState(() => new MapCamera(WORLD, CONTENT))
@@ -30,8 +32,9 @@ export function WorkExperience({ active }: { active: boolean }) {
   const [currentId, setCurrentId] = useState<string | null>(null)
   const [highlightedId, setHighlightedId] = useState<string | null>(null)
   const stage = useRef<HTMLDivElement>(null)
-  const travelling = phase === 'plotting' || phase === 'driving' || phase === 'arriving'
+  const travelling = phase === 'lifting' || phase === 'crossing' || phase === 'dropping'
   const open = phase === 'open'
+  const here = projects.find(({ id }) => id === currentId)
 
   // Opening shot: start close on the visitor, pull out to the whole city.
   const opened = useRef(false)
@@ -94,6 +97,7 @@ export function WorkExperience({ active }: { active: boolean }) {
           <InteractiveMap
             active={active}
             camera={camera}
+            journey={journey}
             stageRef={stage}
             onUserMove={releaseCamera}
             onReset={showOverview}
@@ -115,6 +119,7 @@ export function WorkExperience({ active }: { active: boolean }) {
             <PlayerMarker camera={camera} journey={journey} />
           </InteractiveMap>
           <MapControls camera={camera} onReset={showOverview} onLocate={goToPlayer} />
+          <MapLegend camera={camera} place={here?.district ?? START_DISTRICT} />
           <p className="map-credit">
             <span>Los Angeles, map data </span>
             <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
@@ -130,14 +135,14 @@ export function WorkExperience({ active }: { active: boolean }) {
           <h2 id="work-title">Work</h2>
           <p aria-live="polite">
             {travelling && selected
-              ? `Driving to ${selected.name}`
+              ? `On the way to ${selected.name}`
               : open && selected
                 ? `You’re at ${selected.name}`
-                : 'Pick a place and I’ll drive you there.'}
+                : 'Pick a place and I’ll take you there.'}
           </p>
           {travelling && (
             <button type="button" className="text-link" onClick={() => journey.skip()}>
-              Skip the drive
+              Skip ahead
             </button>
           )}
         </header>

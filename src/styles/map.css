@@ -1,3 +1,26 @@
+/*
+ * The map room is dark at any time of day, in neutral greys so the map's own
+ * greys look neutral too. The section navigation joins in while it is here.
+ */
+.work,
+.wayfinder[data-active='work'] {
+  --ground: #0b0b0a;
+  --ground-raised: #121211;
+  --surface: #1a1a19;
+  --surface-hover: #232321;
+  --line: rgb(236 234 227 / 0.13);
+  --line-strong: rgb(236 234 227 / 0.3);
+  --ink: #f1efe9;
+  --ink-soft: #b3b1a9;
+  --accent: #efb65f;
+  --accent-fill: #efb65f;
+  --accent-fill-hover: #f6c87f;
+  --on-accent: #171204;
+  --focus: #f1efe9;
+  --plate: rgb(13 13 12 / 0.93);
+  color-scheme: dark;
+}
+
 /* Section layout: the map plus a margin where the page still scrolls. */
 .work {
   display: grid;
@@ -17,7 +40,19 @@
   min-height: 0;
   overflow: hidden;
   border-radius: var(--radius-l);
-  background: #61737d;
+  background: #14160f;
+}
+/* Water is clear: this out-of-focus view of the city lies underneath. */
+.work__frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('../assets/map/backdrop.webp') center / cover;
+  opacity: 0.62;
+  transition: opacity 2s ease;
+}
+[data-theme='light'] .work__frame::before {
+  opacity: 0.95;
 }
 .work__map {
   position: absolute;
@@ -47,18 +82,6 @@
   inset: 0;
   overflow: hidden;
   border-radius: inherit;
-  transition: filter 0.6s var(--ease-out);
-}
-[data-phase='arriving'] .map-layers {
-  filter: blur(6px);
-  transition: filter 1.3s cubic-bezier(0.5, 0, 0.75, 0);
-}
-[data-phase='open'] .map-layers {
-  filter: blur(2.5px) brightness(0.72);
-  transition: filter 0.9s var(--ease-out);
-}
-[data-theme='light'] [data-phase='open'] .map-layers {
-  filter: blur(2.5px);
 }
 .map-sheet,
 .map-detail {
@@ -83,24 +106,28 @@
   opacity: 0;
   transition: none;
 }
-/* The map keeps its own colours at night; the lights are only turned down. */
-.map-veil {
+/* Closes in around the edges while the camera is out of focus. */
+.map-haze {
   position: absolute;
   inset: 0;
-  background: #06080c;
-  opacity: 0.17;
-  transition: opacity 2s ease;
-}
-[data-theme='light'] .map-veil {
+  background: radial-gradient(75% 75% at 50% 50%, transparent 35%, rgb(5 5 4 / 0.62) 100%);
   opacity: 0;
+  pointer-events: none;
 }
 
 /* Lettering */
 .map-labels {
   position: absolute;
   inset: 0;
-  --letter: #eceae3;
-  --halo: rgb(24 27 29 / 0.72);
+  --letter: #f1efe9;
+  --halo: rgb(10 10 9 / 0.9);
+  transition: opacity 0.35s ease;
+}
+/* Names would only flicker by while the camera is switching. */
+[data-phase='lifting'] .map-labels,
+[data-phase='crossing'] .map-labels,
+[data-phase='dropping'] .map-labels {
+  opacity: 0;
 }
 .map-labels > span {
   position: absolute;
@@ -137,23 +164,23 @@
   font-style: normal;
   font-weight: 420;
   letter-spacing: 0.03em;
-  text-shadow: none;
+  text-shadow: 0 0 6px rgb(20 20 12 / 0.55);
 }
 .map-labels [data-kind='water'] b {
-  color: #c9d4da;
+  color: #e9e2cb;
   font-size: 1.0625rem;
 }
 .map-labels [data-kind='terrain'] b {
-  color: #e4e3d2;
+  color: #a9a898;
   font-size: 0.9375rem;
-  text-shadow: 0 0 4px rgb(40 44 30 / 0.7);
+  text-shadow: 0 0 3px var(--halo);
 }
 .map-labels [data-kind='shield'] b {
   min-width: 1.55rem;
   padding: 0.16rem 0.3rem 0.12rem;
-  border: 1px solid rgb(236 234 227 / 0.55);
-  border-radius: 4px;
-  background: #25292c;
+  border-radius: 3px;
+  background: #0f0f0f;
+  color: #d8d6cf;
   font-size: 0.6875rem;
   text-align: center;
   text-shadow: none;
@@ -173,15 +200,15 @@
   stroke-linejoin: round;
 }
 .route__casing {
-  stroke: #15181b;
+  stroke: #0b0b0a;
 }
 .route__line {
-  stroke: #e6bb80;
+  stroke: #efb65f;
 }
 
 .marker {
-  --badge: #151a20;
-  --glyph: #f0ece2;
+  --badge: #0f0f0e;
+  --glyph: #f1efe9;
   position: absolute;
   z-index: 2;
   /* Offset so the foot of the pin, not its corner, sits on the location. */
@@ -210,7 +237,7 @@
   left: 16px;
   width: 12px;
   height: 14px;
-  background: rgb(240 236 226 / 0.9);
+  background: #f1efe9;
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 .marker__glyph {
@@ -223,7 +250,7 @@
   border-radius: 50%;
   background: var(--badge);
   box-shadow:
-    0 0 0 1.5px rgb(240 236 226 / 0.85),
+    0 0 0 2px #f1efe9,
     0 3px 8px rgb(0 0 0 / 0.4);
   color: var(--glyph);
   transition:
@@ -235,9 +262,9 @@
   bottom: 56px;
   left: 50%;
   padding: 0.4rem 0.7rem;
-  border-radius: var(--radius-s);
-  background: #151a20;
-  color: #f4f1ea;
+  border-radius: 3px;
+  background: #0f0f0e;
+  color: #f1efe9;
   font-size: 0.9375rem;
   font-weight: 560;
   line-height: 1.2;
@@ -264,8 +291,8 @@
   scale: 1.1;
 }
 .marker:is(:hover, :focus-visible, [data-highlighted]) {
-  --badge: #f0ece2;
-  --glyph: #151a20;
+  --badge: #f1efe9;
+  --glyph: #0f0f0e;
 }
 .marker:is(:hover, :focus-visible, [data-highlighted], [data-state='target']) .marker__label {
   opacity: 1;
@@ -279,8 +306,8 @@
   outline-offset: 4px;
 }
 .marker[data-state='target'] {
-  --badge: #e6bb80;
-  --glyph: #1a1309;
+  --badge: #efb65f;
+  --glyph: #171204;
 }
 /* Make room for the visitor, who is standing right there. */
 .marker[data-state='here'] .marker__pin,
@@ -300,11 +327,15 @@
 .marker[data-outside] .marker__pin::before {
   opacity: 0;
 }
-[data-phase='plotting'] .marker[data-outside],
-[data-phase='driving'] .marker[data-outside],
-[data-phase='arriving'] .marker[data-outside],
 [data-phase='open'] .marker[data-outside] {
   visibility: hidden;
+}
+/* During a switch only the destination stays marked, once it is in sight. */
+.marker {
+  transition: opacity 0.3s ease;
+}
+:is([data-phase='lifting'], [data-phase='crossing'], [data-phase='dropping']) .marker:is(:not([data-state='target']), [data-outside]) {
+  opacity: 0;
 }
 .marker[aria-disabled] {
   cursor: default;
@@ -322,8 +353,8 @@
   top: -18px;
   left: -18px;
   width: 36px;
-  fill: #fff;
-  stroke: #15181b;
+  fill: #efb65f;
+  stroke: #0b0b0a;
   stroke-width: 2.6;
   stroke-linejoin: round;
 }
@@ -334,7 +365,7 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.4);
+  background: rgb(239 182 95 / 0.45);
   animation: locate 3s var(--ease-out) infinite;
 }
 @keyframes locate {
@@ -347,24 +378,25 @@
     opacity: 0;
   }
 }
-[data-phase='driving'] .player i {
+[data-phase='crossing'] .player i {
   animation: none;
   opacity: 0;
 }
 
-/* Panel: the title and the map's legend in one place */
+/* The map's legend: one plate per line, as wide as its text. */
 .work__panel {
   position: absolute;
   z-index: 7;
   top: 2.1rem;
   left: 2.1rem;
-  width: 17.5rem;
-  border-radius: var(--radius-m);
-  background: color-mix(in srgb, var(--ground-raised) 93%, transparent);
-  box-shadow: 0 0 0 1px var(--line);
-  transition:
-    opacity 0.35s ease,
-    background-color var(--retint);
+  display: grid;
+  gap: 0.9rem;
+  justify-items: start;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.work__panel > * {
+  pointer-events: auto;
 }
 .work__panel[data-phase='open'] {
   opacity: 0;
@@ -374,7 +406,9 @@
     visibility 0s 0.35s;
 }
 .work__header {
-  padding: 1.15rem 1.25rem 1rem;
+  padding: 0.8rem 1.1rem 0.85rem;
+  border-radius: 3px;
+  background: var(--plate);
 }
 .work__header h2 {
   font-family: var(--font-display);
@@ -384,7 +418,7 @@
   line-height: 1.1;
 }
 .work__header p {
-  margin-top: 0.3rem;
+  margin-top: 0.25rem;
   color: var(--ink-soft);
   font-size: 0.9375rem;
   line-height: 1.4;
@@ -392,35 +426,30 @@
 .work__header button {
   font-size: 0.9375rem;
 }
-.work__places {
-  overflow: hidden;
-  border-top: 1px solid var(--line);
-  transition: opacity 0.3s ease;
-}
 /* While travelling only the status line stays. */
-.work__panel:is([data-phase='plotting'], [data-phase='driving'], [data-phase='arriving']) .work__places {
+.work__panel:is([data-phase='lifting'], [data-phase='crossing'], [data-phase='dropping']) .work__places {
   display: none;
 }
 .destinations {
-  padding: 0.4rem;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
 }
 .destinations button {
-  display: grid;
-  grid-template-columns: 1.25rem 1fr auto;
+  display: flex;
   align-items: center;
-  gap: 0.7rem;
-  width: 100%;
-  min-height: 2.6rem;
-  padding: 0 0.8rem;
-  border-radius: var(--radius-s);
-  font-size: 0.9688rem;
-  font-weight: 520;
+  gap: 0.65rem;
+  min-height: 2.35rem;
+  padding: 0 0.9rem 0 0.75rem;
+  border-radius: 3px;
+  background: var(--plate);
+  font-size: 1rem;
+  font-weight: 500;
   line-height: 1.2;
   text-align: left;
-  transition: background-color var(--quick);
 }
 .destinations button svg {
-  color: var(--ink-soft);
+  flex: none;
   font-size: 1.15rem;
 }
 .destinations small {
@@ -428,17 +457,69 @@
   font-size: 0.8125rem;
   font-weight: 400;
 }
-.destinations button:hover:not([aria-disabled]) {
-  background: var(--surface-hover);
+.destinations button:is(:hover, :focus-visible):not([aria-disabled]) {
+  background: var(--ink);
+  color: #0f0f0e;
+}
+.destinations button:is(:hover, :focus-visible):not([aria-disabled]) small {
+  color: #55534c;
 }
 .destinations button:focus-visible {
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 .destinations [aria-current] svg {
   color: var(--accent);
 }
+.destinations [aria-current]:is(:hover, :focus-visible) svg {
+  color: inherit;
+}
 .destinations [aria-disabled] {
   cursor: default;
+}
+
+/* Scale and whereabouts */
+.map-legend {
+  position: absolute;
+  z-index: 4;
+  bottom: 1.1rem;
+  left: 1.1rem;
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  pointer-events: none;
+}
+.map-legend__scale {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding-top: 0.75rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1;
+  text-shadow: 0 0 4px rgb(10 10 9 / 0.9);
+}
+.map-legend__scale::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.5rem;
+  border: solid #f1efe9;
+  border-width: 0 2px 2px;
+}
+.map-legend__place {
+  padding: 0.45rem 0.8rem;
+  border-radius: 3px;
+  background: var(--plate);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.3;
+  animation: place-name 0.6s 0.25s var(--ease-out) backwards;
+}
+@keyframes place-name {
+  from {
+    opacity: 0;
+    translate: -10px 0;
+  }
 }
 
 /* Controls */
@@ -449,14 +530,17 @@
   bottom: 1.1rem;
   display: grid;
   overflow: hidden;
-  border-radius: var(--radius-m);
-  background: color-mix(in srgb, var(--ground-raised) 93%, transparent);
-  box-shadow: 0 0 0 1px var(--line);
+  border-radius: 3px;
+  background: var(--plate);
   color: var(--ink);
-  transition:
-    opacity 0.3s,
-    background-color var(--retint);
+  transition: opacity 0.3s;
 }
+.map-legend,
+.map-credit {
+  transition: opacity 0.3s;
+}
+/* Everything but the city steps aside for the switch. */
+:is([data-phase='lifting'], [data-phase='crossing'], [data-phase='dropping']) :is(.map-controls, .map-legend, .map-credit),
 [data-phase='open'] .map-controls {
   opacity: 0;
 }
@@ -540,6 +624,7 @@
     order: -1;
     min-height: 4.9rem;
     padding: 0.1rem 1.5rem 0.9rem;
+    background: none;
   }
   .work__header button {
     position: absolute;
@@ -551,7 +636,7 @@
     border-radius: 0;
   }
   .work__panel .work__places,
-  .work__panel:is([data-phase='plotting'], [data-phase='driving'], [data-phase='arriving']) .work__places {
+  .work__panel:is([data-phase='lifting'], [data-phase='crossing'], [data-phase='dropping']) .work__places {
     display: block;
     overflow-x: auto;
     border-top: 0;
@@ -564,12 +649,13 @@
     padding: 0.35rem 0.9rem;
   }
   .destinations button {
-    grid-template-columns: auto auto;
     gap: 0.5rem;
     min-height: 2.75rem;
     padding-inline: 0.7rem;
+    background: none;
   }
   .destinations small,
+  .map-legend,
   .zoom-level {
     display: none;
   }
@@ -604,16 +690,10 @@
     justify-content: space-between;
     align-items: start;
     width: auto;
-    background: none;
-    box-shadow: none;
-    pointer-events: none;
   }
-  .work__header,
   .work__places {
-    border: 0;
-    border-radius: var(--radius-m);
-    background: color-mix(in srgb, var(--ground-raised) 93%, transparent);
-    pointer-events: auto;
+    border-radius: 3px;
+    background: var(--plate);
   }
   .work__header {
     padding: 0.6rem 0.95rem;
@@ -636,10 +716,11 @@
     padding: 0.2rem;
   }
   .destinations button {
-    grid-template-columns: auto auto;
     gap: 0.5rem;
+    background: none;
   }
   .destinations small,
+  .map-legend,
   .zoom-level,
   .map-credit span {
     display: none;

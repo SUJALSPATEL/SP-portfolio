@@ -9,7 +9,7 @@ interface ProjectDetailCardProps {
   onClose: () => void
 }
 
-/** Shown on arrival. Comes into focus out of the blur the camera ends in. */
+/** Shown on arrival, as the camera comes to rest and the map into focus. */
 export function ProjectDetailCard({ project, onClose }: ProjectDetailCardProps) {
   const calm = useReducedMotion()
 
@@ -19,10 +19,10 @@ export function ProjectDetailCard({ project, onClose }: ProjectDetailCardProps) 
         <motion.div
           key={project.id}
           className="place-card"
-          initial={calm ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 26, filter: 'blur(16px)' }}
-          animate={calm ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+          initial={calm ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 22 }}
+          animate={calm ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
           exit={calm ? { opacity: 0 } : { opacity: 0, scale: 0.98, transition: { duration: 0.22 } }}
-          transition={{ duration: calm ? 0.2 : 0.75, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: calm ? 0.2 : 0.6, ease: [0.16, 1, 0.3, 1] }}
         >
           <CardBody project={project} onClose={onClose} />
         </motion.div>

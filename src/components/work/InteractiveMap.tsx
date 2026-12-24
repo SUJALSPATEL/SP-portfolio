@@ -1,11 +1,13 @@
 import { useLayoutEffect, type ReactNode, type RefObject } from 'react'
 import type { MapCamera } from '@/map/camera'
+import type { Journey } from '@/map/journey'
 import { MapLayers } from './MapLayers'
 import { useMapGestures } from './useMapGestures'
 
 interface InteractiveMapProps {
   active: boolean
   camera: MapCamera
+  journey: Journey
   stageRef: RefObject<HTMLDivElement | null>
   onUserMove: () => void
   onReset: () => void
@@ -20,6 +22,7 @@ interface InteractiveMapProps {
 export function InteractiveMap({
   active,
   camera,
+  journey,
   stageRef,
   onUserMove,
   onReset,
@@ -45,7 +48,7 @@ export function InteractiveMap({
       role="group"
       aria-label="City map of projects. Arrow keys pan, plus and minus zoom, zero resets the view."
     >
-      <MapLayers camera={camera} active={active} />
+      <MapLayers camera={camera} journey={journey} active={active} />
       {children}
     </div>
   )

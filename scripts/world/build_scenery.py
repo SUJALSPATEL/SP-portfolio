@@ -366,6 +366,22 @@ def contact():
     print("glitter", os.path.getsize("src/assets/scenery/glitter.webp") // 1024, "KB")
 
 
+def backdrop():
+    """The daytime view far out of focus, toned olive and sand. It lies behind the map's water."""
+    view = Image.open("src/assets/scenery/about-day.webp").convert("RGBA")
+    sky = Image.new("RGBA", view.size, (196, 206, 208, 255))
+    scene = Image.alpha_composite(sky, view).convert("L").crop((500, 120, 2300, 820)).resize((640, 400))
+    tone = gaussian_filter(np.asarray(scene, np.float32) / 255, 1.5)
+    # Large out-of-focus shapes, so the calm sky is not one flat tone.
+    tone = gaussian_filter(tone + 0.2 * fbm(tone.shape, 46, 2, 1.6), 9)
+    tone = (tone - tone.min()) / (tone.max() - tone.min())
+    stops = np.array([rgb(c) for c in ("0d100b", "272d1b", "565433", "93835a", "b7a57c")])
+    at = np.linspace(0, 1, len(stops))
+    colour = np.dstack([np.interp(tone, at, stops[:, c]) for c in range(3)])
+    out = np.clip(colour * 255 + rng.uniform(-0.5, 0.5, tone.shape)[..., None], 0, 255).astype(np.uint8)
+    Image.fromarray(out).save("src/assets/map/backdrop.webp", quality=82, method=6)
+
+
 def moon():
     """The near side as photographed by NASA's Lunar Reconnaissance Orbiter."""
     source = np.asarray(Image.open(f"{RAW}/moon_2k.tif").convert("RGB"), np.float32) / 255
@@ -387,6 +403,6 @@ def moon():
 
 
 if __name__ == "__main__":
-    jobs = {"about": about, "contact": contact, "moon": moon}
+    jobs = {"about": about, "contact": contact, "moon": moon, "backdrop": backdrop}
     for job in _sys.argv[1:] or jobs:
         jobs[job]()

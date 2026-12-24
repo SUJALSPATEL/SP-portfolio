@@ -2,14 +2,11 @@
 Builds the Work map from open data. Writes:
   src/map/data/city.bin       vector layers drawn by the map worker
   src/map/data/network.json   the road graph that routes run on
-  src/assets/map/relief.webp  land colour and hill shading
-Sources: OpenStreetMap (ODbL), US Census TIGER/Line, AWS Terrain Tiles.
+Sources: OpenStreetMap (ODbL), US Census TIGER/Line.
 """
 import heapq, math, struct, zipfile
 from collections import defaultdict
 import numpy as np
-from PIL import Image, ImageDraw
-from scipy.ndimage import gaussian_filter
 from geo import *
 
 PLACES = {
@@ -132,44 +129,7 @@ for name in ORDER:
             px, py = qx, qy
     print(f"{name:10} {len(layers[name]):6} lines {(len(out) - before) // 1024:5} KB")
 os.makedirs("src/map/data", exist_ok=True)
-os.makedirs("src/assets/map", exist_ok=True)
 open("src/map/data/city.bin", "wb").write(out)
-
-# --- Relief ---------------------------------------------------------------
-S = 0.75
-w, h = int(WIDTH * S), int(HEIGHT * S)
-gx, gy = np.meshgrid((np.arange(w) + 0.5) / S, (np.arange(h) + 0.5) / S)
-lon, lat = unproject(gx, gy)
-height = gaussian_filter(Elevation(12).at(lon, lat), 0.7)
-cell = METRES / S
-dy, dx = np.gradient(height, cell)
-slope = np.hypot(dx, dy)
-
-
-def shade(azimuth, altitude, exaggerate):
-    a, e = math.radians(azimuth), math.radians(altitude)
-    norm = np.sqrt((dx * exaggerate) ** 2 + (dy * exaggerate) ** 2 + 1)
-    return (-dx * exaggerate * math.sin(a) + dy * exaggerate * math.cos(a)) / norm * math.cos(e) + math.sin(e) / norm
-
-
-light = 0.65 * shade(315, 42, 2.4) + 0.35 * shade(270, 50, 2.4)
-streets = Image.new("L", (w, h))
-draw = ImageDraw.Draw(streets)
-for l in layers["local"]:
-    draw.line([(x * S, y * S) for x, y in l], fill=255, width=2)
-density = gaussian_filter(np.asarray(streets, np.float32) / 255, 9)
-flat = np.clip(1 - (gaussian_filter(slope, 5) - 0.05) / 0.16, 0, 1)
-urban = np.clip((density - 0.05) / 0.2, 0, 1) * (0.35 + 0.65 * flat)
-rgb = lambda s: np.array([int(s[i : i + 2], 16) for i in (0, 2, 4)], np.float32)
-high = np.clip(height / 700, 0, 1)[..., None]
-wild = rgb("7d8067") * (1 - high) + rgb("8a8871") * high
-noise = gaussian_filter(np.random.default_rng(5).normal(0, 1, (h, w)), 2.2)
-wild = wild * (1 + np.clip(noise * 0.12, -0.05, 0.05)[..., None] * 1.6)
-colour = wild * (1 - urban[..., None]) + rgb("a7a49b") * urban[..., None]
-factor = 1 + (light - math.sin(math.radians(45))) * 0.95
-colour = np.clip(colour * factor[..., None], 0, 255).astype(np.uint8)
-Image.fromarray(colour).save("src/assets/map/relief.webp", quality=72, method=6)
-print("relief", w, h, os.path.getsize("src/assets/map/relief.webp") // 1024, "KB; peak", int(height.max()), "m")
 
 # --- Road graph -----------------------------------------------------------
 links = defaultdict(list)

@@ -1,8 +1,11 @@
 import type { View } from './camera'
 
 export interface PaintRequest {
-  /** `sheet` is the whole map once; `detail` is the current viewport. */
-  layer: 'sheet' | 'detail'
+  /**
+   * `sheet` is the whole map once, `draft` a quick stand-in for it with only the
+   * larger roads, and `detail` the current viewport.
+   */
+  layer: 'draft' | 'sheet' | 'detail'
   view: View
   width: number
   height: number

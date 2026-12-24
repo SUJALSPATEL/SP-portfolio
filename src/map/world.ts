@@ -5,6 +5,7 @@ import type { Point } from './geometry'
  * Must match `scripts/world/geo.py`, which projects the source data.
  */
 export const WORLD = { width: 4000, height: 3000 }
+export const METRES_PER_UNIT = 23.4
 const WEST = -118.85
 const NORTH = 34.235
 const KX = WORLD.width / 1.0125

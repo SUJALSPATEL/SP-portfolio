@@ -49,6 +49,7 @@ export class MapCamera {
   #frame = 0
   #last = 0
   #listeners = new Set<(view: View, viewport: Viewport) => void>()
+  #expecting = new Set<(view: View) => void>()
 
   constructor(
     private readonly world: { width: number; height: number },
@@ -59,6 +60,16 @@ export class MapCamera {
     this.#listeners.add(listener)
     listener(this.view, this.viewport)
     return () => void this.#listeners.delete(listener)
+  }
+
+  /** Announces where a scripted move will end, so that view can be painted early. */
+  expect(view: View) {
+    for (const listener of this.#expecting) listener(this.#constrain(view))
+  }
+
+  onExpect(listener: (view: View) => void) {
+    this.#expecting.add(listener)
+    return () => void this.#expecting.delete(listener)
   }
 
   resize(viewport: Viewport) {

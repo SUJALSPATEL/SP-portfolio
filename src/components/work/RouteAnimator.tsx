@@ -8,7 +8,7 @@ const WIDTHS = [8, 4.5]
 
 /**
  * Draws the planned route on top of the streets. It grows out from the
- * visitor while plotting and is used up behind them while driving.
+ * visitor as the camera rises and is used up behind them on the way.
  */
 export function RouteAnimator({ camera, journey }: { camera: MapCamera; journey: Journey }) {
   const group = useRef<SVGGElement>(null)

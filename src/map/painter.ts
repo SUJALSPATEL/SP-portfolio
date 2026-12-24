@@ -1,4 +1,3 @@
-import { WORLD } from './world'
 import type { View } from './camera'
 
 /** Layers in the order `scripts/world/build_map.py` writes them. */
@@ -73,35 +72,52 @@ export function decodeCity(bytes: Uint8Array): City {
   return city
 }
 
-/** Printed-map colours. They stay the same by day and night. */
-const INK = {
-  sea: '#61737d',
-  shelf: '#6c7e87',
-  shore: '#4d5b62',
-  park: 'rgb(103 113 78 / 0.55)',
-  beach: '#b9ae93',
-  airport: '#8d8c88',
-  runway: '#63645f',
-  rail: '#5f605e',
-  local: '#86847d',
-  tertiary: '#6b6a66',
-  secondary: '#5a5a58',
-  arterial: '#47494a',
-  motorway: '#292c2f',
-  median: '#8b8a84',
-}
-
 type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
-/** Draws the sheet for one camera view. `scale` is device pixels per CSS pixel. */
+const LAND = '#1b1b1a'
+const BLOCKS = '#262625'
+const PARK = '#20231c'
+const APRON = '#2b2b2a'
+/** Dark edge that separates roads from land and from each other. */
+const EDGE = '#0f0f0f'
+
+/**
+ * Roads from least to most important: width in screen pixels at the overview,
+ * then the grey they have there and in a close-up. Small streets start out
+ * nearly as dark as the land and only light up as you approach.
+ */
+const ROADS: { layer: Layer; width: number; far: number; near: number; edge: number }[] = [
+  { layer: 'local', width: 0.4, far: 44, near: 90, edge: 0 },
+  { layer: 'rail', width: 0.5, far: 48, near: 76, edge: 0 },
+  { layer: 'tertiary', width: 0.6, far: 62, near: 126, edge: 0 },
+  { layer: 'runway', width: 1.7, far: 112, near: 140, edge: 0.5 },
+  { layer: 'secondary', width: 0.9, far: 86, near: 142, edge: 0.5 },
+  { layer: 'ramp', width: 0.8, far: 140, near: 156, edge: 0.5 },
+  { layer: 'arterial', width: 1.35, far: 126, near: 160, edge: 0.8 },
+  { layer: 'motorway', width: 3.2, far: 184, near: 182, edge: 1.2 },
+]
+
+export interface PaintOptions {
+  /** Zoom whose line weights to use, when it differs from the view's own. */
+  weight?: number
+  /** Soft shallows along the coast. Only one of two stacked layers may have them. */
+  shelf?: boolean
+  /** Leaves out the small streets, which take most of the time. */
+  draft?: boolean
+}
+
+/**
+ * Draws the sheet for one camera view. `scale` is device pixels per CSS pixel.
+ * Water is left transparent: whatever lies behind the map shows through it.
+ */
 export function paintMap(
   context: Context,
   city: City,
-  relief: CanvasImageSource,
   { x, y, k }: View,
   width: number,
   height: number,
   scale: number,
+  { weight = k, shelf = false, draft = false }: PaintOptions = {},
 ) {
   const left = x - width / 2 / k
   const top = y - height / 2 / k
@@ -109,58 +125,62 @@ export function paintMap(
   const bottom = top + height / k
 
   context.setTransform(1, 0, 0, 1, 0, 0)
-  context.fillStyle = INK.sea
-  context.fillRect(0, 0, width * scale, height * scale)
+  context.clearRect(0, 0, width * scale, height * scale)
   context.setTransform(k * scale, 0, 0, k * scale, -left * k * scale, -top * k * scale)
-  context.lineJoin = 'round'
-  context.lineCap = 'round'
 
   const each = (layer: Layer, draw: (path: Path2D) => void) => {
     for (const chunk of city[layer]) {
       if (chunk.maxX > left && chunk.minX < right && chunk.maxY > top && chunk.minY < bottom) draw(chunk.path)
     }
   }
-  /** Widths are in screen pixels at overview and swell gently with zoom. */
-  const swell = (k / 0.42) ** 0.72
-  const stroke = (layer: Layer, colour: string, pixels: number) => {
-    context.strokeStyle = colour
-    context.lineWidth = (pixels * swell) / k
-    each(layer, (path) => context.stroke(path))
-  }
   const fill = (layer: Layer, colour: string) => {
     context.fillStyle = colour
     each(layer, (path) => context.fill(path))
   }
+  const stroke = (layer: Layer, colour: string, units: number) => {
+    context.strokeStyle = colour
+    context.lineWidth = units
+    each(layer, (path) => context.stroke(path))
+  }
 
   const land = city.land[0]!.path
-  context.strokeStyle = INK.shelf
-  context.globalAlpha = 0.5
-  for (const reach of [58, 26]) {
-    context.lineWidth = reach
-    context.stroke(land)
+  context.lineJoin = 'round'
+  if (shelf) {
+    context.strokeStyle = 'rgb(10 12 8 / 0.3)'
+    for (const reach of [46, 20]) {
+      context.lineWidth = reach
+      context.stroke(land)
+    }
   }
-  context.globalAlpha = 1
+  context.fillStyle = LAND
+  context.fill(land)
 
+  // Buildings line the streets, so a wide dark band along them reads as blocks.
   context.save()
   context.clip(land)
-  context.imageSmoothingQuality = 'high'
-  context.drawImage(relief, 0, 0, WORLD.width, WORLD.height)
-  fill('park', INK.park)
-  fill('airport', INK.airport)
+  context.lineJoin = 'bevel'
+  context.lineCap = 'butt'
+  if (!draft) stroke('local', BLOCKS, 3.4)
+  fill('park', PARK)
+  fill('airport', APRON)
+  fill('beach', '#33312a')
+  // Rivers, lakes and harbours are holes in the land.
+  context.globalCompositeOperation = 'destination-out'
+  fill('water', '#000')
   context.restore()
-  fill('beach', INK.beach)
-  fill('water', INK.sea)
-  context.strokeStyle = INK.shore
-  context.lineWidth = (0.9 * swell ** 0.5) / k
-  context.stroke(land)
 
-  stroke('runway', INK.runway, 1.5)
-  stroke('local', INK.local, 0.42)
-  stroke('rail', INK.rail, 0.5)
-  stroke('tertiary', INK.tertiary, 0.62)
-  stroke('secondary', INK.secondary, 0.85)
-  stroke('ramp', INK.motorway, 0.6)
-  stroke('arterial', INK.arterial, 1.15)
-  stroke('motorway', INK.motorway, 2.3)
-  if (k > 0.9) stroke('motorway', INK.median, 0.22)
+  /** Widths swell gently with zoom instead of scaling with it. */
+  const pixel = (weight / 0.42) ** 0.72 / weight
+  const near = Math.min(1, Math.max(0, Math.log(weight / 0.4) / Math.log(4)))
+  context.lineJoin = 'round'
+  for (const { layer, width: pixels, far, near: close, edge } of ROADS) {
+    if (draft && layer === 'local') continue
+    const small = layer === 'local' || layer === 'tertiary'
+    context.lineCap = small ? 'butt' : 'round'
+    const grey = Math.round(far + (close - far) * near)
+    if (edge) stroke(layer, EDGE, (pixels + edge * 2) * pixel)
+    stroke(layer, `rgb(${grey} ${grey} ${grey - 2})`, pixels * pixel)
+  }
+  // The gap between carriageways, once there is room for it.
+  if (weight > 0.7) stroke('motorway', EDGE, 0.44 * pixel)
 }
