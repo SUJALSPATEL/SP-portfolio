@@ -16,8 +16,8 @@
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     transition:
-      color 1.4s ease,
-      background-color 1.4s ease;
+      color 0.7s 1s ease,
+      background-color 0.7s 1s ease;
   }
 
   ::selection {

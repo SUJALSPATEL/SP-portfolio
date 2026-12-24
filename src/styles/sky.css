@@ -1,0 +1,204 @@
+@property --drop {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.sky {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  background: #0b1540;
+  isolation: isolate;
+  /* 0 = high above the landing page, 1 = resting on the contact horizon. */
+  --drop: 0;
+  transition:
+    --day var(--sunrise),
+    --drop 1.6s var(--ease-out);
+}
+.sky[data-stage='contact'] {
+  --drop: 1;
+}
+
+.sky__night,
+.sky__day,
+.sky__twilight,
+.stars,
+.clouds,
+.shooting-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sky__night {
+  background:
+    radial-gradient(90% 60% at 74% 18%, #24377c 0%, transparent 70%),
+    linear-gradient(180deg, #060b20 0%, #0b1540 34%, #1b2a66 64%, #45447f 84%, #8a5f7e 100%);
+}
+.sky__day {
+  opacity: var(--day);
+  background:
+    radial-gradient(70% 60% at 27% 15%, #fff5cf 0%, transparent 65%),
+    linear-gradient(180deg, #4a9ad9 0%, #82c0ea 42%, #c2e2f2 74%, #f3ead9 100%);
+}
+.sky__twilight {
+  opacity: calc(var(--dusk) * 0.88);
+  background: linear-gradient(180deg, #24306f 0%, #6b4a8f 38%, #e2737a 70%, #ffc07a 100%);
+}
+
+/* Stars */
+.stars {
+  opacity: clamp(0, calc(1 - var(--day) * 2.2), 1);
+}
+.stars svg {
+  width: 100%;
+  height: 100%;
+}
+.stars path {
+  fill: none;
+  stroke: #e9eeff;
+  stroke-linecap: round;
+}
+.star {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #fff;
+  animation: twinkle var(--twinkle) var(--delay) ease-in-out infinite;
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+}
+
+.shooting-stars i {
+  position: absolute;
+  width: 130px;
+  height: 2px;
+  border-radius: 2px;
+  opacity: 0;
+  transform-origin: right;
+  background: linear-gradient(90deg, transparent, #dfe8ff 80%, #fff);
+}
+
+/* Moon and sun */
+.orb {
+  --size: clamp(92px, 19cqmin, 176px);
+  --x: calc(76cqw + (27cqw - 76cqw) * var(--day));
+  --y: calc(24cqh - 10cqh * var(--day) - 11cqh * var(--dusk));
+  /* On the contact horizon it sets, then rises again as the other light. */
+  --low-y: calc(55cqh + 34cqh * var(--dusk));
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  transform: translate(
+      calc(var(--x) * (1 - var(--drop)) + 50cqw * var(--drop)),
+      calc(var(--y) * (1 - var(--drop)) + var(--low-y) * var(--drop))
+    )
+    translate(-50%, -50%);
+}
+.orb__disc {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: scale 0.7s var(--ease-out);
+}
+.orb:hover .orb__disc {
+  scale: 1.04;
+}
+.orb__sun {
+  opacity: clamp(0, calc((var(--day) - 0.22) * 2.1), 1);
+}
+.orb__moon {
+  transform-origin: 100px 100px;
+  transform: rotate(calc(var(--day) * -70deg));
+}
+.orb__glow {
+  --glow: color-mix(in oklab, #a3b4fb, #fff1bd var(--mix));
+  position: absolute;
+  inset: -130%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(from var(--glow) r g b / 0.62) 26%,
+    rgb(from var(--glow) r g b / 0.34) 38%,
+    rgb(from var(--glow) r g b / 0.14) 58%,
+    rgb(from var(--glow) r g b / 0.04) 78%,
+    transparent 100%
+  );
+  opacity: calc(0.62 + 0.3 * var(--day) + 0.1 * var(--dusk));
+}
+.orb__hint {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 1.1rem);
+  translate: 0 -50%;
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink);
+  opacity: calc(0.86 * (1 - var(--drop)) * (1 - var(--dusk)));
+}
+.orb:is(:hover, :focus-visible) .orb__hint {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+/* Clouds: textures drift on the compositor only. */
+.cloud-bank {
+  position: absolute;
+  left: 0;
+  width: 200%;
+  background-repeat: repeat-x;
+  background-size: 50% 100%;
+  opacity: 0;
+  animation: drift linear infinite;
+}
+.cloud-bank[data-ready] {
+  opacity: calc(var(--night-cloud) + (var(--day-cloud) - var(--night-cloud)) * var(--day));
+}
+.cloud-bank--high {
+  --night-cloud: 0.1;
+  --day-cloud: 0.62;
+  top: 4%;
+  height: 40%;
+  animation-duration: 420s;
+}
+.cloud-bank--low {
+  --night-cloud: 0.13;
+  --day-cloud: 0.85;
+  top: 34%;
+  height: 34%;
+  animation-duration: 260s;
+}
+@keyframes drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+[data-paused] :is(.star, .cloud-bank) {
+  animation-play-state: paused;
+}
+
+@media (max-width: 899px) {
+  .orb__hint {
+    top: calc(100% + 0.8rem);
+    left: 50%;
+    translate: -50% 0;
+  }
+}
+@media (max-width: 700px) {
+  .cloud-bank {
+    width: 500%;
+  }
+}
