@@ -137,8 +137,10 @@
   opacity: clamp(0, calc((var(--day) - 0.46) * 12), 1);
   background: radial-gradient(closest-side, #fffdf4 0 50%, rgb(255 244 214 / 0.8) 60%, rgb(255 226 168 / 0.32) 78%, transparent 100%);
 }
+/* Light on the sky around it, so a click there belongs to the sky. */
 .orb__glow {
   position: absolute;
+  pointer-events: none;
   inset: -230%;
   border-radius: 50%;
   --glow: color-mix(in oklab, #b4c4d8, #ffd998 calc(var(--day) * 100%));

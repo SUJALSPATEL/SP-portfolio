@@ -26,10 +26,19 @@ export function SkyTouch({ active }: { active: boolean }) {
     let frame = 0
     let last = 0
 
+    // In the canvas's own pixels: zoomed out, those are larger than the page's, and
+    // clearing in page units would leave a strip on the right that is never wiped.
+    const clear = () => {
+      context.save()
+      context.resetTransform()
+      context.clearRect(0, 0, surface.width, surface.height)
+      context.restore()
+    }
+
     const tick = (now: number) => {
       const step = Math.min(LONGEST_FRAME, Math.max(0, now - last) / 1000)
       last = now
-      context.clearRect(0, 0, surface.width, surface.height)
+      clear()
       effects = effects.filter((effect) => {
         context.save()
         const alive = effect.draw(context, (effect.age += step))
@@ -63,7 +72,7 @@ export function SkyTouch({ active }: { active: boolean }) {
     return () => {
       root.removeEventListener('click', onClick)
       cancelAnimationFrame(frame)
-      context.clearRect(0, 0, surface.width, surface.height)
+      clear()
     }
   }, [active, theme])
 
