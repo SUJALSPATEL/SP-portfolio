@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { ContactSection } from '@/components/contact/ContactSection'
+import { CurrentlySection } from '@/components/currently/CurrentlySection'
 import { LandingPage } from '@/components/landing/LandingPage'
 import { Wayfinder } from '@/components/navigation/Wayfinder'
 import { NightSky } from '@/components/sky/NightSky'
@@ -18,6 +19,7 @@ export function App() {
       <main>
         <LandingPage />
         <WorkExperience active={section === 'work'} />
+        <CurrentlySection active={section === 'currently'} near={section !== 'about'} />
         <ContactSection />
       </main>
       <Wayfinder active={section} />

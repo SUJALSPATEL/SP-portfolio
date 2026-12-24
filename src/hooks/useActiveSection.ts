@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-export const SECTIONS = ['about', 'work', 'contact'] as const
+export const SECTIONS = ['about', 'work', 'currently', 'contact'] as const
 export type SectionId = (typeof SECTIONS)[number]
 
 /** Tracks which full-screen section currently owns the middle of the viewport. */

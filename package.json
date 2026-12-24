@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src tests",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "pulls": "node scripts/update_pulls.ts"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",

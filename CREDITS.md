@@ -5,7 +5,7 @@ or game artwork are used.
 
 | Used for | Source | Terms |
 | --- | --- | --- |
-| Roads, coastline, parks, railways, building heights | [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL 1.0, credit shown on the map |
+| Roads, coastline, parks, railways, building heights, street backdrop | [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL 1.0, credit shown on the map |
 | Local streets, inland water | US Census Bureau, TIGER/Line 2023 | Public domain |
 | Terrain in the landscapes | [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) (USGS 3DEP, SRTM and others) | Open, attribution |
 | Moon | NASA's Scientific Visualization Studio, CGI Moon Kit (LRO) | Public domain |

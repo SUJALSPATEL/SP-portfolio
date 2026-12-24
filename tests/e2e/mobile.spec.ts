@@ -1,9 +1,14 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+/** The opening shot has pulled out to the whole city. */
+const arrive = (page: Page) => expect(page.locator('.zoom-level__value')).toHaveText('1.0×', { timeout: 9000 })
+
+test.beforeEach(({ page }) => page.route('https://api.github.com/**', (route) => route.fulfill({ json: {} })))
 
 test('phone layout fits and a tap starts a trip', async ({ page }) => {
   await page.goto('/#work')
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-  await page.waitForTimeout(2300)
+  await arrive(page)
   await page.getByRole('button', { name: 'Lumen-ex, Long Beach' }).tap()
   await expect(page.getByRole('dialog', { name: 'Lumen-ex' })).toBeVisible({ timeout: 9000 })
   await page.getByRole('button', { name: 'Back to map' }).tap()
@@ -12,7 +17,7 @@ test('phone layout fits and a tap starts a trip', async ({ page }) => {
 
 test('two fingers zoom the map', async ({ page }) => {
   await page.goto('/#work')
-  await page.waitForTimeout(2300)
+  await arrive(page)
   const client = await page.context().newCDPSession(page)
   const box = (await page.locator('.map-stage').boundingBox())!
   const x = box.x + box.width / 2
@@ -48,10 +53,13 @@ test('nothing sits under the route line on a phone held sideways', async ({ page
   await page.goto('/#contact')
   await expect(page.getByRole('link', { name: /LinkedIn/ })).toBeInViewport({ ratio: 1 })
   expect(await covered('.contact-links a')).toBe(0)
+  await page.goto('/#currently')
+  await expect(page.getByRole('heading', { name: 'Currently' })).toBeInViewport()
+  expect(await covered('.cooking a, .pulls a')).toBe(0)
   await page.goto('/#work')
   await expect.poll(() => covered('.marker, .map-controls button')).toBe(0)
   // Playwright only taps what is not covered, so this also checks the controls.
-  await page.waitForTimeout(2300)
+  await arrive(page)
   await page.locator('#marker-skimroom').tap({ trial: true })
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
 })

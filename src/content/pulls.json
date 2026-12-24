@@ -1,0 +1,93 @@
+{
+  "checked": "2026-12-24T14:08:35.771Z",
+  "pulls": [
+    {
+      "repo": "google-gemini/gemini-cli",
+      "number": 30929,
+      "title": "Prevent execStreaming cancellation hangs",
+      "url": "https://github.com/google-gemini/gemini-cli/pull/30929",
+      "state": "open",
+      "date": "2026-12-18T11:54:29Z"
+    },
+    {
+      "repo": "google-gemini/gemini-cli",
+      "number": 30927,
+      "title": "Prevent background log collisions when PIDs are reused",
+      "url": "https://github.com/google-gemini/gemini-cli/pull/30927",
+      "state": "open",
+      "date": "2026-12-18T11:14:20Z"
+    },
+    {
+      "repo": "TabularisDB/tabularis",
+      "number": 1843,
+      "title": "Address multi-column sort follow-ups",
+      "url": "https://github.com/TabularisDB/tabularis/pull/1843",
+      "state": "merged",
+      "date": "2026-12-14T09:31:00Z"
+    },
+    {
+      "repo": "TabularisDB/tabularis",
+      "number": 1764,
+      "title": "Support multi-column sorting",
+      "url": "https://github.com/TabularisDB/tabularis/pull/1764",
+      "state": "merged",
+      "date": "2026-12-11T16:04:37Z"
+    },
+    {
+      "repo": "arc53/DocsGPT",
+      "number": 3456,
+      "title": "Add steering and queued follow-ups to running agents",
+      "url": "https://github.com/arc53/DocsGPT/pull/3456",
+      "state": "open",
+      "date": "2026-12-09T19:37:07Z"
+    },
+    {
+      "repo": "wavefnd/Wave",
+      "number": 1283,
+      "title": "Lower bool-to-float conversions through u8",
+      "url": "https://github.com/wavefnd/Wave/pull/1283",
+      "state": "merged",
+      "date": "2026-12-09T06:06:13Z"
+    },
+    {
+      "repo": "apache/beam",
+      "number": 42002,
+      "title": "Add IntervalJoin transform and YAML provider",
+      "url": "https://github.com/apache/beam/pull/42002",
+      "state": "open",
+      "date": "2026-12-06T18:15:32Z"
+    },
+    {
+      "repo": "TabularisDB/tabularis",
+      "number": 1746,
+      "title": "Move identity estimator to utility",
+      "url": "https://github.com/TabularisDB/tabularis/pull/1746",
+      "state": "merged",
+      "date": "2026-12-02T16:11:57Z"
+    },
+    {
+      "repo": "TabularisDB/tabularis",
+      "number": 1651,
+      "title": "Add selection summary",
+      "url": "https://github.com/TabularisDB/tabularis/pull/1651",
+      "state": "merged",
+      "date": "2026-12-02T12:33:21Z"
+    },
+    {
+      "repo": "arc53/DocsGPT",
+      "number": 2961,
+      "title": "Add Supabase MCP connector preset",
+      "url": "https://github.com/arc53/DocsGPT/pull/2961",
+      "state": "merged",
+      "date": "2026-11-17T10:36:58Z"
+    },
+    {
+      "repo": "arc53/DocsGPT",
+      "number": 3056,
+      "title": "Add Neon MCP connector preset",
+      "url": "https://github.com/arc53/DocsGPT/pull/3056",
+      "state": "merged",
+      "date": "2026-10-21T22:04:51Z"
+    }
+  ]
+}

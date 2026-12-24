@@ -1,6 +1,5 @@
 .wayfinder {
   --gap: 2.75rem;
-  --stop: 0;
   position: fixed;
   z-index: 20;
   top: 50%;
@@ -11,12 +10,6 @@
   color: var(--ink);
   transition: color 0.4s 1.2s ease;
 }
-.wayfinder[data-active='work'] {
-  --stop: 1;
-}
-.wayfinder[data-active='contact'] {
-  --stop: 2;
-}
 /* The line between the stops. */
 .wayfinder::before {
   content: '';
@@ -24,7 +17,7 @@
   top: calc(var(--gap) / 2);
   right: 1.25rem;
   width: 1px;
-  height: calc(var(--gap) * 2);
+  height: calc(var(--gap) * 3);
   background: currentColor;
   opacity: 0.28;
 }
@@ -78,10 +71,16 @@
 }
 
 @media (max-width: 899px) and (min-height: 501px) {
+  /* By day it lies on the dark brush at the foot of the view. */
+  [data-theme='light'] .wayfinder[data-active='about'] {
+    --ground: #0b0c0c;
+    --ink: #f1efe9;
+    --accent: #efb65f;
+  }
   .wayfinder {
-    --gap: 5.5rem;
+    --gap: min(5.5rem, 24vw);
     inset: auto 0 0;
-    grid-template-columns: repeat(3, var(--gap));
+    grid-template-columns: repeat(4, var(--gap));
     justify-content: center;
     width: auto;
     height: calc(3.9rem + env(safe-area-inset-bottom));
@@ -92,8 +91,8 @@
   .wayfinder::before {
     top: 1.15rem;
     right: auto;
-    left: calc(50% - var(--gap));
-    width: calc(var(--gap) * 2);
+    left: calc(50% - var(--gap) * 1.5);
+    width: calc(var(--gap) * 3);
     height: 1px;
   }
   .wayfinder a {
@@ -110,7 +109,7 @@
   .wayfinder__arrow {
     top: calc(1.15rem - 9px);
     right: auto;
-    left: calc(50% - var(--gap) - 9px);
+    left: calc(50% - var(--gap) * 1.5 - 9px);
     rotate: 90deg;
   }
 }
