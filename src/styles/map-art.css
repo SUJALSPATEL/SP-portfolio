@@ -1,0 +1,322 @@
+/*
+ * Palette and artwork styles. Loaded twice on purpose: by the page, and as raw
+ * text by `rasterizeMap.ts`, which bakes the same drawing into a bitmap.
+ * Keep it free of anything that depends on the rest of the page.
+ */
+/* Two complete colour schemes; the drawing itself never changes. */
+.work {
+  --sea: #0e1c50;
+  --shallow-1: #12235c;
+  --shallow-2: #162a69;
+  --shallow-3: #1c3478;
+  --fresh: #1d3a86;
+  --land: #2b3465;
+  --shore: #6377c4;
+  --beach: #6f6a86;
+  --park: #1f4c57;
+  --hill: #58a08a;
+  --contour: #6fb3a5;
+  --crops: #45506f;
+  --meadow: #2a4d62;
+  --furrow: #59668c;
+  --tree: #2c6d68;
+  --tree-light: #37807a;
+  --tree-shadow: #142a48;
+  --block: #353f75;
+  --street: #4c5892;
+  --shadow: #161d46;
+  --low: #4a5690;
+  --mid: #5b68a6;
+  --high: #7382c2;
+  --roof: #8f9dd6;
+  --rail: #7d88bd;
+  --casing: #1b2350;
+  --avenue: #97a4d8;
+  --scenic: #8391c8;
+  --freeway: #f3b45f;
+  --freeway-casing: #6b4430;
+  --pier: #6b76ab;
+  --label: #f1f4ff;
+  --label-halo: #1d2552;
+  --label-soft: #a9e0d0;
+  --label-water: #7f97de;
+  --lights: #ffd48c;
+  --lights-on: 1;
+}
+[data-theme='light'] .work {
+  --sea: #7fbfdc;
+  --shallow-1: #8ac8e1;
+  --shallow-2: #9ad2e6;
+  --shallow-3: #b0deeb;
+  --fresh: #93cde4;
+  --land: #e6e9dd;
+  --shore: #6d9fb4;
+  --beach: #f3dfae;
+  --park: #b4d7a0;
+  --hill: #6f9e5a;
+  --contour: #7da568;
+  --crops: #efe0a8;
+  --meadow: #cfe0ae;
+  --furrow: #d9c27c;
+  --tree: #7fb06d;
+  --tree-light: #93c07d;
+  --tree-shadow: #8ab07c;
+  --block: #dadfd3;
+  --street: #ffffff;
+  --shadow: #b3bcb9;
+  --low: #cfc8c0;
+  --mid: #d9b9a6;
+  --high: #c3919a;
+  --roof: #efdcd0;
+  --rail: #8b8f9e;
+  --casing: #a9b1ad;
+  --avenue: #ffffff;
+  --scenic: #fffdf2;
+  --freeway: #ffb648;
+  --freeway-casing: #b86a1c;
+  --pier: #cfc6b8;
+  --label: #16275a;
+  --label-halo: #f2f5ea;
+  --label-soft: #245134;
+  --label-water: #1f5b80;
+  --lights-on: 0;
+}
+
+/* Artwork */
+.sea {
+  fill: var(--sea);
+}
+.shallows path {
+  fill: none;
+  stroke-linejoin: round;
+}
+.shallows path:nth-child(1) {
+  stroke: var(--shallow-1);
+}
+.shallows path:nth-child(2) {
+  stroke: var(--shallow-2);
+}
+.shallows path:nth-child(3) {
+  stroke: var(--shallow-3);
+}
+.ferry {
+  fill: none;
+  stroke: var(--label-water);
+  stroke-width: 2.5;
+  stroke-dasharray: 2 14;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+.land {
+  fill: var(--land);
+  stroke: var(--shore);
+  stroke-width: 4;
+}
+.beach {
+  fill: none;
+  stroke: var(--beach);
+  stroke-width: 13;
+  stroke-linecap: round;
+}
+.park {
+  fill: var(--park);
+}
+.hill {
+  fill: var(--hill);
+  opacity: 0.13;
+}
+.contour {
+  fill: none;
+  stroke: var(--contour);
+  stroke-width: 1.6;
+  opacity: 0.55;
+}
+.airfield-ground {
+  fill: var(--park);
+  opacity: 0.75;
+}
+.apron {
+  fill: var(--street);
+}
+.runway {
+  stroke: var(--casing);
+  stroke-width: 22;
+}
+.runway-line {
+  stroke: var(--label);
+  stroke-width: 2;
+  stroke-dasharray: 14 12;
+  opacity: 0.8;
+}
+.river-bank,
+.river {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.river-bank {
+  stroke: var(--shore);
+}
+.river {
+  stroke: var(--fresh);
+}
+.lake {
+  fill: var(--fresh);
+  stroke: var(--shore);
+  stroke-width: 3;
+}
+.crops {
+  fill: var(--crops);
+}
+.meadow {
+  fill: var(--meadow);
+}
+.furrows {
+  stroke: var(--furrow);
+  stroke-width: 1.6;
+}
+.block {
+  fill: var(--block);
+}
+.street {
+  fill: none;
+  stroke: var(--street);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.railway {
+  fill: none;
+  stroke: var(--rail);
+}
+.sleepers {
+  fill: none;
+  stroke: var(--rail);
+  stroke-width: 11;
+  stroke-dasharray: 2.5 11;
+}
+.trees path {
+  fill: none;
+  stroke: var(--tree);
+  stroke-linecap: round;
+}
+.trees .tree-light {
+  stroke: var(--tree-light);
+}
+.trees .tree-shadow {
+  stroke: var(--tree-shadow);
+  opacity: 0.55;
+}
+.bridge-shadow path {
+  fill: none;
+  stroke: #050b2a;
+  opacity: 0.32;
+}
+.casing path,
+.scenic,
+.avenue,
+.freeway,
+.freeway-casing,
+.freeway-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.casing path {
+  stroke: var(--casing);
+}
+.scenic {
+  stroke: var(--scenic);
+  stroke-width: 7;
+}
+.avenue {
+  stroke: var(--avenue);
+  stroke-width: 12.5;
+}
+.freeway-casing {
+  stroke: var(--freeway-casing);
+  stroke-width: 26;
+}
+.freeway {
+  stroke: var(--freeway);
+  stroke-width: 19;
+}
+.freeway-line {
+  stroke: var(--freeway-casing);
+  stroke-width: 2;
+}
+.pier {
+  fill: none;
+  stroke: var(--pier);
+}
+.building-shadow {
+  fill: var(--shadow);
+  opacity: 0.6;
+}
+.building--low {
+  fill: var(--low);
+}
+.building--mid {
+  fill: var(--mid);
+}
+.building--high {
+  fill: var(--high);
+}
+.roof {
+  fill: var(--roof);
+  stroke: var(--roof);
+  opacity: 0.45;
+}
+.street-lights {
+  opacity: var(--lights-on);
+}
+.street-lights path {
+  fill: none;
+  stroke: var(--lights);
+  stroke-linecap: round;
+}
+
+/* Landmarks */
+.lm-shadow {
+  fill: var(--shadow);
+  opacity: 0.7;
+}
+.lm-wall {
+  fill: var(--high);
+}
+.lm-roof {
+  fill: var(--roof);
+}
+.lm-green {
+  fill: var(--tree);
+}
+.lm-water {
+  fill: var(--fresh);
+}
+.lm-road {
+  fill: var(--avenue);
+}
+.lm-yard {
+  fill: var(--street);
+}
+.lm-outline {
+  stroke: var(--shadow);
+  stroke-width: 2;
+}
+.lm-mark {
+  fill: none;
+  stroke: var(--shadow);
+  stroke-width: 2;
+}
+.lm-slit {
+  fill: none;
+  stroke: var(--shadow);
+  stroke-width: 6;
+}
+.lm-wheel {
+  fill: none;
+  stroke: #ff5c93;
+  stroke-width: 5;
+}
+.lm-container {
+  opacity: 0.85;
+}

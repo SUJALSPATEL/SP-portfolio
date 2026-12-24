@@ -1,0 +1,219 @@
+/* Section layout: the map plus margins where the page still scrolls. */
+.work {
+  display: grid;
+  grid-template-rows: 1fr;
+  height: 100svh;
+  min-height: 34rem;
+  padding: 1rem 6rem 1rem 1rem;
+  background: var(--ground);
+  color: var(--ink);
+  transition:
+    color 0.8s ease,
+    background-color 1s ease;
+}
+.work__frame {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--sea);
+  transition: background-color 0.9s ease;
+}
+.work__frame::after {
+  content: '';
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  border: 2px solid var(--panel-line);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.map-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.map-stage[data-dragging] {
+  cursor: grabbing;
+}
+.map-stage:focus-visible {
+  outline-offset: -6px;
+  border-radius: 18px;
+}
+.map-bitmap,
+.map-detail,
+.map-labels {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.map-bitmaps {
+  isolation: isolate;
+}
+.map-bitmap {
+  will-change: transform;
+}
+.map-detail,
+.map-labels {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.map-detail {
+  will-change: transform;
+}
+.map-detail[data-stale] {
+  visibility: hidden;
+}
+
+/* Lettering */
+.shield rect {
+  fill: var(--casing);
+  stroke: var(--freeway);
+  stroke-width: 2.5;
+}
+[data-theme='light'] .shield rect {
+  fill: #16275a;
+}
+.shield text {
+  fill: #fff;
+  font: 750 17px var(--font-sans);
+  text-anchor: middle;
+}
+.labels text {
+  text-anchor: middle;
+  font-family: var(--font-sans);
+  paint-order: stroke;
+  stroke-linejoin: round;
+  transition: opacity 0.25s ease;
+}
+.label-district {
+  fill: var(--label);
+  stroke: var(--label-halo);
+  stroke-width: 8;
+  font-weight: 750;
+}
+.label-park {
+  fill: var(--label-soft);
+  stroke: var(--park);
+  stroke-width: 7;
+  font-weight: 650;
+  font-style: italic;
+}
+.label-water {
+  fill: var(--label-water);
+  font-weight: 500;
+  font-style: italic;
+  letter-spacing: 0.06em;
+}
+[data-detail='near'] .labels text {
+  opacity: 0.75;
+}
+[data-detail='far'] :is(.label-park, .label-water, .shield, .label-district) {
+  opacity: 0;
+}
+
+/* Heads-up elements */
+.work__header {
+  position: absolute;
+  z-index: 5;
+  top: 2.4rem;
+  left: 2.6rem;
+  pointer-events: none;
+  /* Same halo as the map lettering, so it reads over any terrain. */
+  -webkit-text-stroke: 7px var(--label-halo);
+  paint-order: stroke fill;
+}
+.work__header h2 {
+  font-family: var(--font-display);
+  font-stretch: 122%;
+  font-weight: 820;
+  font-size: 2.5rem;
+  line-height: 1;
+}
+.work__header p {
+  margin-top: 0.4rem;
+  font-weight: 600;
+}
+
+.map-controls {
+  position: absolute;
+  z-index: 5;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  display: grid;
+  gap: 0.6rem;
+}
+.map-controls button {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border: 2px solid var(--panel-line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 1.3rem;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.map-controls button:hover {
+  background: var(--ink);
+  color: var(--panel);
+}
+.map-controls button:active svg {
+  scale: 0.88;
+}
+.map-controls__zoom {
+  display: grid;
+  border: 2px solid var(--panel-line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.map-controls__zoom button {
+  width: calc(2.9rem - 4px);
+  height: 2.7rem;
+  border: 0;
+  background: none;
+}
+.zoom-level {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  height: 6.6rem;
+}
+.zoom-level::before {
+  content: '';
+  position: absolute;
+  top: 0.35rem;
+  width: 4px;
+  height: 4rem;
+  border-radius: 2px;
+  background: var(--panel-line);
+}
+.zoom-level i {
+  position: absolute;
+  top: 0.35rem;
+  width: 1.2rem;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--go);
+  transform: translateY(calc((1 - var(--level, 0)) * (4rem - 6px)));
+}
+.zoom-level__value {
+  padding-bottom: 0.4rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
