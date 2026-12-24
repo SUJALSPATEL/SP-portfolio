@@ -1,20 +1,19 @@
+import day from '@/assets/scenery/contact-day.webp'
+import glitter from '@/assets/scenery/glitter.webp'
+import night from '@/assets/scenery/contact-night.webp'
 import { ArrowIcon } from '@/components/ui/icons'
 import { contactLinks, profile } from '@/content/profile'
-import { hillsPath, treeline } from './roadsideArt'
 
-/** Street level: the road out of the city, with each contact as an exit sign. */
+/** Where the city ends: Santa Monica Bay, with the moon or sun over the water. */
 export function ContactSection() {
   return (
     <section id="contact" className="scene contact" tabIndex={-1} aria-labelledby="contact-title">
-      <div className="roadside daylight" aria-hidden>
-        <svg viewBox="0 0 1600 200" preserveAspectRatio="xMidYMax slice">
-          <path className="roadside__hills" d={hillsPath} />
-          <path className="roadside__trees" d={treeline} />
-        </svg>
-        <div className="road">
-          <div className="road__plane">
-            <i className="road__dashes" />
-          </div>
+      <div className="bay daylight" aria-hidden>
+        <img className="bay__night" src={night} width="2560" height="900" alt="" loading="lazy" decoding="async" />
+        <img className="bay__day" src={day} width="2560" height="900" alt="" loading="lazy" decoding="async" />
+        <div className="bay__glitter" style={{ '--glitter': `url(${glitter})` } as React.CSSProperties}>
+          <i />
+          <i />
         </div>
       </div>
 
@@ -24,40 +23,21 @@ export function ContactSection() {
         </h2>
         <p>
           I’m in {profile.location}. Want to talk about applied AI, a project on the map, or
-          something you’re building? Pick a lane.
+          something you’re building?
         </p>
 
-        <div className="gantry">
-          <svg className="gantry__beam" aria-hidden>
-            <defs>
-              <pattern id="truss" width="44" height="30" patternUnits="userSpaceOnUse">
-                <path d="M0 2.500H44M0 27.500H44M0 27.500 22 2.500 44 27.500" />
-              </pattern>
-            </defs>
-            <rect width="100%" height="30" fill="url(#truss)" />
-          </svg>
-          <ul>
-            {contactLinks.map(({ id, label, detail, purpose, href }) => {
-              const external = href.startsWith('http')
-              return (
-                <li key={id} data-sign={id}>
-                  <a
-                    className="road-sign"
-                    href={href}
-                    {...(external && { target: '_blank', rel: 'noreferrer' })}
-                  >
-                    <span className="road-sign__label">
-                      {label}
-                      <ArrowIcon />
-                    </span>
-                    <span className="road-sign__detail">{detail}</span>
-                    <span className="road-sign__purpose">{purpose}</span>
-                  </a>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
+        <ul className="contact-links">
+          {contactLinks.map(({ id, label, detail, purpose, href }) => (
+            <li key={id}>
+              <a href={href} {...(href.startsWith('http') && { target: '_blank', rel: 'noreferrer' })}>
+                <span className="contact-links__label">{label}</span>
+                <span className="contact-links__detail">{detail}</span>
+                <span className="contact-links__purpose">{purpose}</span>
+                <ArrowIcon />
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   )

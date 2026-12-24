@@ -2,300 +2,185 @@
   overflow: hidden;
 }
 
-/* Scenery */
-.roadside {
+/*
+ * The bay. In the 2560 x 900 image the sea horizon is at row 210; it is placed
+ * exactly on `--horizon`, where the sky puts the moon.
+ */
+.bay {
+  --below: calc((100 - var(--horizon)) * 1svh);
+  --scene-width: max(100vw, var(--below) * 3.72);
+  --low-x: 72%;
   position: absolute;
   inset: 0;
 }
-.roadside > svg {
+.bay img {
   position: absolute;
-  bottom: calc((100 - var(--horizon)) * 1% - 1.6rem);
+  top: calc(var(--horizon) * 1svh - var(--scene-width) * 0.082);
   left: 0;
-  width: 100%;
-  height: 13rem;
+  width: var(--scene-width);
+  max-width: none;
+  height: auto;
 }
-.roadside__hills {
-  fill: color-mix(in oklab, #1c2659, #7fa8b4 var(--mix));
+.bay .bay__night {
+  opacity: clamp(0, calc((1 - var(--day)) * 5), 1);
 }
-.roadside__trees {
-  fill: color-mix(in oklab, #0a1233, #2f5f58 var(--mix));
+.bay .bay__day {
+  opacity: var(--day);
 }
-.road {
+.bay__glitter {
   position: absolute;
-  inset: calc(var(--horizon) * 1%) 0 0;
-  overflow: hidden;
-  background: linear-gradient(
-    color-mix(in oklab, #0a1233, #6f9a72 var(--mix)),
-    color-mix(in oklab, #060b22, #8bb07a var(--mix))
-  );
-  perspective: 260px;
-  perspective-origin: 50% 0;
-  --plane: min(1180px, 150vw);
-  --asphalt: color-mix(in oklab, #1b2450, #66727f var(--mix));
+  top: calc(var(--horizon) * 1svh);
+  left: var(--low-x);
+  width: calc(var(--scene-width) * 0.3);
+  aspect-ratio: 960 / 690;
+  translate: -50% 0;
+  opacity: calc((0.72 + 0.1 * var(--day)) * (1 - var(--dusk)));
 }
-/* The plane ends at 260 / (260 + 3600) of the way down; this closes the tip. */
-.road::before {
-  content: '';
+.bay__glitter i {
   position: absolute;
-  top: 0;
-  left: 50%;
-  width: calc(var(--plane) * 0.0674);
-  height: 6.9%;
-  background: var(--asphalt);
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-  translate: -50%;
+  inset: 0;
+  background: color-mix(in oklab, #d5dfeb, #fff3d6 calc(var(--day) * 100%));
+  mask: var(--glitter) 50% 0 / 100% 100% no-repeat;
+  animation: glint 5s ease-in-out infinite alternate;
 }
-/* A flat plane seen in true perspective; it narrows to the horizon by itself. */
-.road__plane {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: var(--plane);
-  height: 3600px;
-  overflow: hidden;
-  background:
-    linear-gradient(
-      90deg,
-      transparent 4%,
-      var(--edge) 4% 5.4%,
-      transparent 5.4% 94.6%,
-      var(--edge) 94.6% 96%,
-      transparent 96%
-    ),
-    var(--asphalt);
-  --edge: color-mix(in oklab, #a9b5e6, #ffffff var(--mix));
-  transform: translateX(-50%) rotateX(90deg);
-  transform-origin: 50% 100%;
+.bay__glitter i + i {
+  scale: -1 1;
+  animation-duration: 6.5s;
+  animation-direction: alternate-reverse;
 }
-.road__dashes {
-  position: absolute;
-  inset: -300px 0 0;
-  background:
-    repeating-linear-gradient(transparent 0 160px, var(--lane) 160px 300px) 34.6% 0 / 1.3% 100%
-      no-repeat,
-    repeating-linear-gradient(transparent 0 160px, var(--lane) 160px 300px) 65.4% 0 / 1.3% 100%
-      no-repeat;
-  --lane: color-mix(in oklab, #ffc873, #ffffff var(--mix));
-  animation: roll 5s linear infinite;
-}
-@keyframes roll {
+@keyframes glint {
+  from {
+    opacity: 0.5;
+  }
   to {
-    transform: translateY(300px);
+    opacity: 0.9;
   }
 }
 
-/* Content */
 .contact__content {
   position: relative;
   display: grid;
-  justify-items: center;
-  padding: 10svh 7.5rem 0;
-  text-align: center;
+  align-content: center;
+  justify-items: start;
+  min-height: 100svh;
+  padding: 3rem 7.5rem 3rem var(--gutter);
 }
-.contact__content > :is(h2, p),
-.road-sign {
+.contact__content > * {
   pointer-events: auto;
 }
 .contact h2 {
-  font-size: clamp(2.6rem, 6vw, 5.25rem);
+  font-size: clamp(2.6rem, 5vw, 4.75rem);
 }
 .contact__content > p {
-  max-width: 34rem;
+  max-width: 31rem;
   margin-top: 1.1rem;
   font-size: 1.1875rem;
-  text-wrap: balance;
+  line-height: 1.58;
+  text-wrap: pretty;
 }
 
-.gantry {
-  --steel: #45528c;
-  position: relative;
-  width: min(68rem, 100%);
-  margin-top: 5svh;
+.contact-links {
+  width: min(33rem, 100%);
+  margin-top: 2.4rem;
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  background: color-mix(in srgb, var(--ground-raised) 92%, transparent);
+  box-shadow: 0 0 0 1px var(--line);
+  transition: background-color var(--retint);
 }
-[data-theme='light'] .gantry {
-  --steel: #5d7290;
+.contact-links li + li {
+  border-top: 1px solid var(--line);
 }
-/* Posts run from the beam down to the verge. */
-.gantry::before,
-.gantry::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  width: 14px;
-  height: 100svh;
-  background: var(--steel);
-}
-.gantry::before {
-  left: 0;
-}
-.gantry::after {
-  right: 0;
-}
-.gantry__beam {
-  position: absolute;
-  top: 1.6rem;
-  left: 0;
-  width: 100%;
-  height: 30px;
-}
-.gantry__beam path {
-  fill: none;
-  stroke: var(--steel);
-  stroke-width: 5;
-}
-.gantry ul {
-  position: relative;
-  z-index: 1;
+.contact-links a {
   display: grid;
-  grid-template-columns: 1fr 1.28fr 1fr;
-  align-items: start;
-  gap: 1.1rem;
-  padding-inline: 2.4rem;
+  grid-template-columns: 1fr auto 1.1rem;
+  align-items: baseline;
+  column-gap: 1.5rem;
+  padding: 1.15rem 1.5rem 1.2rem;
+  transition: background-color var(--quick);
 }
-
-.road-sign {
-  position: relative;
-  display: block;
-  padding: 1.5rem 1.6rem 1.35rem;
-  border-radius: 14px;
-  background: linear-gradient(#2a63c4, #1d4a9e);
-  color: #fff;
-  line-height: 1.25;
-  text-align: left;
-  box-shadow: 0 14px 26px -12px rgb(2 6 26 / 0.7);
+.contact-links__label {
+  font-family: var(--font-display);
+  font-size: 1.4375rem;
+  font-weight: 420;
+  letter-spacing: -0.012em;
+  line-height: 1.3;
 }
-.road-sign::before {
-  content: '';
-  position: absolute;
-  inset: 5px;
-  border: 2.5px solid #fff;
-  border-radius: 10px;
-  transition: inset 0.35s var(--ease-out);
+.contact-links__detail {
+  font-size: 1rem;
+  font-weight: 500;
 }
-/* Headlights sweep across the reflective sheet. */
-.road-sign::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(60% 120% at 50% 110%, rgb(255 255 255 / 0.42), transparent 75%);
-  opacity: 0;
-  transition: opacity 0.35s;
-  pointer-events: none;
+.contact-links__purpose {
+  grid-column: 1 / 3;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.45;
 }
-.road-sign:is(:hover, :focus-visible)::after {
-  opacity: 1;
+.contact-links svg {
+  grid-area: 1 / 3 / span 2;
+  align-self: center;
+  color: var(--ink-soft);
+  font-size: 1.05rem;
+  transition:
+    transform 0.35s var(--ease-out),
+    color var(--quick);
 }
-.road-sign:hover::before {
-  inset: 7px;
+.contact-links a:hover {
+  background: var(--surface-hover);
 }
-.road-sign__label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  font-size: clamp(1.6rem, 2.3vw, 2.1rem);
-  font-weight: 750;
+.contact-links a:is(:hover, :focus-visible) svg {
+  color: var(--accent);
+  transform: translate(2px, -2px);
 }
-.road-sign__label svg {
-  flex: none;
-  font-size: 1.1em;
-  stroke-width: 3;
-  transition: transform 0.35s var(--ease-out);
-}
-.road-sign:hover svg {
-  transform: translate(3px, -3px);
-}
-.road-sign__detail {
-  display: block;
-  margin-top: 0.1rem;
-  font-size: 1.125rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.road-sign__purpose {
-  display: block;
-  margin-top: 0.7rem;
-  color: #dbe8ff;
-  font-size: 0.9688rem;
+.contact-links a:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--radius-l);
 }
 
 @media (max-width: 899px) and (min-height: 501px) {
+  .bay {
+    --low-x: 50%;
+  }
+  .bay img {
+    left: -30vw;
+  }
   .contact__content {
-    padding: 8svh 1.25rem 0;
+    align-content: start;
+    padding: 9svh 1.5rem calc(100svh - var(--horizon) * 1svh);
   }
   .contact__content > p {
     font-size: 1.0625rem;
   }
-  .gantry {
-    width: min(25rem, 100%);
-    margin-top: 3.5svh;
+  .contact-links {
+    margin-top: 1.6rem;
   }
-  .gantry__beam {
-    display: none;
-  }
-  .gantry::before {
-    left: 16%;
-  }
-  .gantry::after {
-    right: 16%;
-  }
-  .gantry ul {
-    grid-template-columns: 1fr;
-    gap: 0.65rem;
-    padding-inline: 0;
-  }
-  .road-sign {
-    padding: 0.95rem 1.35rem 0.85rem;
-  }
-  .road-sign__label {
-    font-size: 1.45rem;
-  }
-  .road-sign__detail {
-    font-size: 1rem;
-  }
-  .road-sign__purpose {
-    display: none;
-  }
-  .roadside > svg {
-    height: 8rem;
+  .contact-links a {
+    padding: 0.85rem 1.2rem 0.9rem;
   }
 }
-
 /* Phones on their side */
 @media (max-height: 500px) {
   .contact__content {
-    padding-top: 1.25rem;
+    padding: 1rem 7rem 1rem 1.5rem;
   }
   .contact h2 {
-    font-size: 2.1rem;
+    font-size: 2rem;
   }
   .contact__content > p {
-    margin-top: 0.5rem;
+    margin-top: 0.3rem;
     font-size: 1rem;
+    line-height: 1.45;
   }
-  .gantry {
-    margin-top: 1rem;
+  .contact-links {
+    margin-top: 0.9rem;
   }
-}
-@media (max-height: 500px) and (max-width: 899px) {
-  .contact__content {
-    padding-inline: 1.25rem 6.5rem;
+  .contact-links a {
+    padding: 0.55rem 1.1rem;
   }
-  .gantry ul {
-    gap: 0.6rem;
-    padding-inline: 1.5rem;
+  .contact-links__label {
+    font-size: 1.2rem;
   }
-  .road-sign {
-    padding: 0.9rem 1.05rem 0.8rem;
-  }
-  .road-sign__label {
-    font-size: 1.3rem;
-  }
-  .road-sign__detail {
-    font-size: 0.9rem;
-  }
-  .road-sign__purpose {
-    display: none;
+  .contact-links__purpose {
+    font-size: 0.875rem;
   }
 }

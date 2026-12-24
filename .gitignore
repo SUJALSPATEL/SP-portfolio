@@ -9,3 +9,7 @@ dist
 .claude
 test-results
 playwright-report
+
+# Downloaded map sources (see scripts/world/fetch_data.py)
+scripts/world/raw/
+__pycache__/

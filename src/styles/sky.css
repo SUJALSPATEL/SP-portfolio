@@ -9,9 +9,9 @@
   inset: 0;
   overflow: hidden;
   container-type: size;
-  background: #0b1540;
+  background: #0b1220;
   isolation: isolate;
-  /* 0 = high above the landing page, 1 = resting on the contact horizon. */
+  /* 0 = high above the landing page, 1 = low over the bay on Contact. */
   --drop: 0;
   transition:
     --day var(--sunrise),
@@ -31,22 +31,22 @@
   inset: 0;
   pointer-events: none;
 }
-
 .sky__night {
-  background: linear-gradient(180deg, #060b20 0%, #0b1540 34%, #1b2a66 64%, #45447f 84%, #8a5f7e 100%);
+  background: linear-gradient(180deg, #05080e 0%, #090f1a 30%, #111a27 54%, #1d2835 72%, #2b3440 84%, #2f3640 100%);
 }
 .sky__day {
   opacity: var(--day);
-  background: linear-gradient(180deg, #4a9ad9 0%, #82c0ea 42%, #c2e2f2 74%, #f3ead9 100%);
+  background: linear-gradient(180deg, #6f97b5 0%, #96b4c8 32%, #bccdd6 56%, #d5dcdc 74%, #dfe1dc 100%);
 }
 .sky__twilight {
-  opacity: calc(var(--dusk) * 0.88);
-  background: linear-gradient(180deg, #24306f 0%, #6b4a8f 38%, #e2737a 70%, #ffc07a 100%);
+  opacity: calc(var(--dusk) * 0.9);
+  background: linear-gradient(180deg, #1c2a3e 0%, #435064 34%, #8a7a7c 58%, #c79a7c 74%, #e0b88c 100%);
 }
 
 /* Stars */
 .stars {
   opacity: clamp(0, calc(1 - var(--day) * 2.2), 1);
+  mask-image: linear-gradient(#000 35%, transparent 72%);
 }
 .stars svg {
   width: 100%;
@@ -54,7 +54,7 @@
 }
 .stars path {
   fill: none;
-  stroke: #e9eeff;
+  stroke: #dfe6f0;
   stroke-linecap: round;
 }
 .star {
@@ -62,33 +62,31 @@
   width: var(--size);
   height: var(--size);
   border-radius: 50%;
-  background: #fff;
+  background: #f2f5fa;
   animation: twinkle var(--twinkle) var(--delay) ease-in-out infinite;
 }
 @keyframes twinkle {
   50% {
-    opacity: 0.25;
-    transform: scale(0.7);
+    opacity: 0.45;
   }
 }
-
 .shooting-stars i {
   position: absolute;
-  width: 130px;
-  height: 2px;
-  border-radius: 2px;
+  width: 110px;
+  height: 1px;
   opacity: 0;
   transform-origin: right;
-  background: linear-gradient(90deg, transparent, #dfe8ff 80%, #fff);
+  background: linear-gradient(90deg, transparent, #cdd8e6 80%, #fff);
 }
 
 /* Moon and sun */
 .orb {
-  --size: clamp(92px, 19cqmin, 176px);
-  --x: calc(76cqw + (27cqw - 76cqw) * var(--day));
-  --y: calc(24cqh - 10cqh * var(--day) - 11cqh * var(--dusk));
-  /* On the contact horizon it sets, then rises again as the other light. */
-  --low-y: calc((var(--horizon) - 5) * 1cqh + 24cqh * var(--dusk));
+  --size: clamp(84px, 15cqmin, 136px);
+  --x: calc(77cqw + (47cqw - 77cqw) * var(--day));
+  --y: calc(23cqh - 9cqh * var(--day) - 9cqh * var(--dusk));
+  /* Over the bay it sets, then rises again as the other light. */
+  --low-x: 72cqw;
+  --low-y: calc((var(--horizon) - 13) * 1cqh + 30cqh * var(--dusk));
   position: absolute;
   top: 0;
   left: 0;
@@ -96,7 +94,7 @@
   height: var(--size);
   border-radius: 50%;
   transform: translate(
-      calc(var(--x) * (1 - var(--drop)) + 50cqw * var(--drop)),
+      calc(var(--x) * (1 - var(--drop)) + var(--low-x) * var(--drop)),
       calc(var(--y) * (1 - var(--drop)) + var(--low-y) * var(--drop))
     )
     translate(-50%, -50%);
@@ -109,44 +107,57 @@
   transition: scale 0.7s var(--ease-out);
 }
 .orb:hover .orb__disc {
-  scale: 1.04;
+  scale: 1.03;
 }
+.orb__moon,
 .orb__sun {
-  opacity: clamp(0, calc((var(--day) - 0.22) * 2.1), 1);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 .orb__moon {
-  transform-origin: 100px 100px;
-  transform: rotate(calc(var(--day) * -70deg));
+  opacity: clamp(0, calc(1.6 - var(--day) * 2.6), 1);
+}
+/* A sun seen through haze has no hard edge, just a burnt-out centre. */
+.orb__sun {
+  inset: -14%;
+  width: auto;
+  height: auto;
+  border-radius: 50%;
+  opacity: clamp(0, calc((var(--day) - 0.18) * 2.2), 1);
+  background: radial-gradient(closest-side, #fffdf6 0 52%, rgb(255 247 224 / 0.75) 62%, rgb(255 238 200 / 0.28) 80%, transparent 100%);
 }
 .orb__glow {
-  --glow: color-mix(in oklab, #a3b4fb, #fff1bd var(--mix));
   position: absolute;
   inset: -230%;
   border-radius: 50%;
+  --glow: color-mix(in oklab, #b4c4d8, #fff0cf calc(var(--day) * 100%));
   background: radial-gradient(
     closest-side,
-    rgb(from var(--glow) r g b / 0.62) 17%,
-    rgb(from var(--glow) r g b / 0.36) 26%,
-    rgb(from var(--glow) r g b / 0.18) 44%,
-    rgb(from var(--glow) r g b / 0.06) 70%,
+    rgb(from var(--glow) r g b / 0.42) 14%,
+    rgb(from var(--glow) r g b / 0.2) 24%,
+    rgb(from var(--glow) r g b / 0.09) 42%,
+    rgb(from var(--glow) r g b / 0.03) 68%,
     transparent 100%
   );
-  opacity: calc(0.62 + 0.3 * var(--day) + 0.1 * var(--dusk));
+  opacity: calc(0.62 + 0.38 * var(--day));
 }
 .orb__hint {
   position: absolute;
   top: 50%;
-  left: calc(100% + 1.1rem);
+  left: calc(100% + 1rem);
   translate: 0 -50%;
-  white-space: nowrap;
-  font-size: 0.9375rem;
-  font-weight: 600;
   color: var(--ink);
-  opacity: calc(0.86 * (1 - var(--drop)) * (1 - var(--dusk)));
+  font-size: 0.875rem;
+  font-weight: 450;
+  white-space: nowrap;
+  opacity: calc(0.8 * (1 - var(--drop)) * (1 - var(--dusk)));
 }
 .orb:is(:hover, :focus-visible) .orb__hint {
   text-decoration: underline;
-  text-underline-offset: 0.3em;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
 }
 
 /* Clouds: textures drift on the compositor only. */
@@ -163,18 +174,18 @@
   opacity: calc(var(--night-cloud) + (var(--day-cloud) - var(--night-cloud)) * var(--day));
 }
 .cloud-bank--high {
-  --night-cloud: 0.1;
-  --day-cloud: 0.62;
-  top: 4%;
-  height: 40%;
-  animation-duration: 420s;
+  --night-cloud: 0.09;
+  --day-cloud: 0.5;
+  top: -4%;
+  height: 46%;
+  animation-duration: 520s;
 }
 .cloud-bank--low {
-  --night-cloud: 0.13;
-  --day-cloud: 0.85;
-  top: 34%;
-  height: 34%;
-  animation-duration: 260s;
+  --night-cloud: 0.1;
+  --day-cloud: 0.6;
+  top: 26%;
+  height: 36%;
+  animation-duration: 340s;
 }
 @keyframes drift {
   to {
@@ -188,9 +199,15 @@
 
 @media (max-width: 899px) {
   .orb__hint {
-    top: calc(100% + 0.8rem);
+    top: calc(100% + 0.7rem);
     left: 50%;
     translate: -50% 0;
+  }
+}
+@media (max-width: 899px) and (min-height: 501px) {
+  .orb {
+    --low-x: 50cqw;
+    --low-y: calc((var(--horizon) + 2) * 1cqh + 24cqh * var(--dusk));
   }
 }
 @media (max-width: 700px) {

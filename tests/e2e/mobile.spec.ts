@@ -47,7 +47,7 @@ test('nothing sits under the route line on a phone held sideways', async ({ page
   expect(await covered('.landing__copy > *')).toBe(0)
   await page.goto('/#contact')
   await expect(page.getByRole('link', { name: /LinkedIn/ })).toBeInViewport({ ratio: 1 })
-  expect(await covered('.road-sign')).toBe(0)
+  expect(await covered('.contact-links a')).toBe(0)
   await page.goto('/#work')
   await expect.poll(() => covered('.marker, .map-controls button')).toBe(0)
   // Playwright only taps what is not covered, so this also checks the controls.

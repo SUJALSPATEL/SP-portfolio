@@ -14,9 +14,8 @@ export type ContactId = 'github' | 'linkedin' | 'email'
 
 export interface ContactLink {
   id: ContactId
-  /** Large text on the road sign. */
   label: string
-  /** Small text under the label. */
+  /** The handle or address itself. */
   detail: string
   /** What the visitor finds there. */
   purpose: string

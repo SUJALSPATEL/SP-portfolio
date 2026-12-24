@@ -1,5 +1,3 @@
-import '@fontsource-variable/anybody/wdth.css'
-import '@fontsource-variable/overpass/wght.css'
 import '@/styles/index.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

@@ -2,7 +2,7 @@
   html {
     background: var(--ground);
     scroll-snap-type: y proximity;
-    scrollbar-color: var(--panel-line) var(--ground);
+    scrollbar-color: var(--line-strong) var(--ground);
     scrollbar-width: thin;
   }
 
@@ -13,21 +13,21 @@
     background: var(--ground);
     font-family: var(--font-sans);
     font-size: 1.0625rem;
-    line-height: 1.55;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     transition:
-      color 0.7s 1s ease,
+      color 0.4s 1.2s ease,
       background-color 0.7s 1s ease;
   }
 
   ::selection {
-    background: var(--go);
-    color: var(--on-go);
+    background: var(--accent-fill);
+    color: var(--on-accent);
   }
 
   :focus-visible {
-    outline: 3px solid var(--focus);
-    outline-offset: 4px;
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
   }
 
   section:focus {
@@ -52,10 +52,10 @@
 
 .display {
   font-family: var(--font-display);
-  font-stretch: 122%;
-  font-weight: 820;
-  letter-spacing: -0.02em;
-  line-height: 0.92;
+  font-optical-sizing: auto;
+  font-weight: 380;
+  letter-spacing: -0.022em;
+  line-height: 1.02;
   text-wrap: balance;
 }
 

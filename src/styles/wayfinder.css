@@ -1,15 +1,15 @@
 .wayfinder {
-  --gap: 5.5rem;
+  --gap: 2.75rem;
   --stop: 0;
   position: fixed;
   z-index: 20;
   top: 50%;
   right: 0;
   display: grid;
-  width: 6rem;
+  width: var(--rail);
   translate: 0 -50%;
   color: var(--ink);
-  transition: color 0.7s 0.5s ease;
+  transition: color 0.4s 1.2s ease;
 }
 .wayfinder[data-active='work'] {
   --stop: 1;
@@ -17,41 +17,49 @@
 .wayfinder[data-active='contact'] {
   --stop: 2;
 }
-/* The road between the stops. */
+/* The line between the stops. */
 .wayfinder::before {
   content: '';
   position: absolute;
-  top: 1.4rem;
-  left: calc(50% - 1px);
+  top: calc(var(--gap) / 2);
+  right: 1.25rem;
+  width: 1px;
   height: calc(var(--gap) * 2);
-  border-left: 2px dashed currentColor;
-  opacity: 0.45;
+  background: currentColor;
+  opacity: 0.28;
 }
 .wayfinder a {
   position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 0.55rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
   height: var(--gap);
-  padding-top: 0.9rem;
+  padding-right: 1.25rem;
   font-size: 0.875rem;
-  font-weight: 650;
+  font-weight: 450;
   line-height: 1;
 }
-.wayfinder a:last-child {
-  height: 4rem;
+.wayfinder a span {
+  opacity: 0.72;
+  transition: opacity var(--quick);
+}
+.wayfinder a:is(:hover, [aria-current]) span {
+  opacity: 1;
+}
+.wayfinder [aria-current] {
+  font-weight: 600;
 }
 .wayfinder i {
-  width: 1rem;
-  height: 1rem;
-  border: 2.5px solid currentColor;
+  width: 7px;
+  height: 7px;
+  margin-right: -3px;
   border-radius: 50%;
-  background: var(--ground);
+  background: currentColor;
   transition: scale 0.3s var(--ease-out);
 }
 .wayfinder a:hover i {
-  scale: 1.25;
+  scale: 1.35;
 }
 .wayfinder [aria-current] i {
   opacity: 0;
@@ -59,13 +67,10 @@
 .wayfinder__arrow {
   position: absolute;
   z-index: 1;
-  top: 0.7rem;
-  left: calc(50% - 0.75rem);
-  width: 1.5rem;
-  fill: var(--ink);
-  stroke: var(--go);
-  stroke-width: 2.5;
-  stroke-linejoin: round;
+  top: calc(var(--gap) / 2 - 9px);
+  right: calc(1.25rem - 8.5px);
+  width: 18px;
+  fill: var(--accent);
   pointer-events: none;
   rotate: 180deg;
   transform: translateY(calc(var(--gap) * var(--stop) * -1));
@@ -74,38 +79,38 @@
 
 @media (max-width: 899px) and (min-height: 501px) {
   .wayfinder {
-    --gap: 5.25rem;
+    --gap: 5.5rem;
     inset: auto 0 0;
     grid-template-columns: repeat(3, var(--gap));
     justify-content: center;
     width: auto;
-    height: calc(4rem + env(safe-area-inset-bottom));
+    height: calc(3.9rem + env(safe-area-inset-bottom));
     translate: none;
     pointer-events: none;
-    background: linear-gradient(
-      transparent,
-      color-mix(in oklab, var(--ground) 78%, transparent) 50%
-    );
+    background: linear-gradient(transparent, color-mix(in srgb, var(--ground) 82%, transparent) 55%);
   }
   .wayfinder::before {
-    top: 1.2rem;
+    top: 1.15rem;
+    right: auto;
     left: calc(50% - var(--gap));
     width: calc(var(--gap) * 2);
-    height: 0;
-    border: 0;
-    border-top: 2px dashed currentColor;
+    height: 1px;
   }
-  .wayfinder a,
-  .wayfinder a:last-child {
-    height: 4rem;
-    padding-top: 0.75rem;
-    gap: 0.4rem;
+  .wayfinder a {
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    height: 3.9rem;
+    padding: calc(1.15rem - 3px) 0 0;
     pointer-events: auto;
   }
+  .wayfinder i {
+    margin: 0;
+  }
   .wayfinder__arrow {
-    top: 0.5rem;
-    left: calc(50% - var(--gap) - 0.75rem);
+    top: calc(1.15rem - 9px);
+    right: auto;
+    left: calc(50% - var(--gap) - 9px);
     rotate: 90deg;
-    transform: translateY(calc(var(--gap) * var(--stop) * -1));
   }
 }

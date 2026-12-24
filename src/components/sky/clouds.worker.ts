@@ -27,12 +27,9 @@ function createNoise(seed: number, columns: number, rows: number) {
  * Renders one soft, horizontally tiling cloud bank. Drawn once and then only
  * translated by the compositor, which is far cheaper than live turbulence.
  */
-export async function createCloudTexture(seed: number, cover: number): Promise<string | null> {
-  const canvas = document.createElement('canvas')
-  canvas.width = WIDTH
-  canvas.height = HEIGHT
-  const context = canvas.getContext('2d')
-  if (!context) return null
+function createCloudTexture(seed: number, cover: number): Promise<Blob> {
+  const canvas = new OffscreenCanvas(WIDTH, HEIGHT)
+  const context = canvas.getContext('2d')!
 
   const octaves = [
     { noise: createNoise(seed, 5, 4), weight: 0.5 },
@@ -47,16 +44,34 @@ export async function createCloudTexture(seed: number, cover: number): Promise<s
     for (let x = 0; x < WIDTH; x++) {
       const u = x / WIDTH
       let density = 0
-      for (const { noise, weight } of octaves) density += noise(u, v) * weight
-      const t = Math.min(1, Math.max(0, (density - (1 - cover)) / 0.26))
+      // Bending the coordinates with noise pulls the banks into wisps.
+      const bend = (octaves[1]!.noise(u, v) - 0.5) * 0.16
+      for (const { noise, weight } of octaves) {
+        density += noise(u + 1 + bend * 0.4, Math.min(0.999, Math.max(0, v + bend))) * weight
+      }
+      const t = Math.min(1, Math.max(0, (density - (1 - cover)) / 0.6))
       const index = (y * WIDTH + x) * 4
       image.data[index] = 255
       image.data[index + 1] = 255
       image.data[index + 2] = 255
-      image.data[index + 3] = smooth(t) * envelope * 255
+      image.data[index + 3] = smooth(t) * t * envelope * 255
     }
   }
   context.putImageData(image, 0, 0)
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve))
-  return blob && URL.createObjectURL(blob)
+  return canvas.convertToBlob()
 }
+
+export interface CloudRequest {
+  index: number
+  seed: number
+  cover: number
+}
+export interface CloudMessage {
+  index: number
+  blob: Blob
+}
+
+addEventListener('message', async ({ data }: MessageEvent<CloudRequest>) => {
+  const message: CloudMessage = { index: data.index, blob: await createCloudTexture(data.seed, data.cover) }
+  postMessage(message)
+})

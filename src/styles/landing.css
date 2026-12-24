@@ -3,228 +3,114 @@
   pointer-events: none;
 }
 .landing {
+  --scene-height: max(32.03vw, 46svh);
   display: grid;
   overflow: hidden;
 }
-
 .landing__copy {
   position: relative;
   align-self: end;
   width: 100%;
-  padding: 14svh 7.5rem max(28svh, 20.5vw) clamp(1.5rem, 6.5vw, 7rem);
-  pointer-events: none;
+  padding: 14svh 7.5rem calc(var(--scene-height) * 0.72) var(--gutter);
 }
 .landing__copy > * {
+  width: fit-content;
   pointer-events: auto;
 }
 .landing__name {
-  width: fit-content;
-  font-size: min(7.7vw, 17svh, 9.5rem);
-  white-space: nowrap;
-  text-transform: uppercase;
-  animation: title-focus 1.7s var(--ease-out) backwards;
+  font-size: clamp(3rem, 6.7vw, 6.75rem);
+  animation: title-focus 1.5s var(--ease-out) backwards;
 }
 @keyframes title-focus {
   from {
     opacity: 0;
-    filter: blur(18px);
-    transform: scale(1.05);
+    filter: blur(10px);
   }
 }
 .landing__role {
-  width: fit-content;
-  margin-top: 1.4rem;
-  font-size: clamp(1.2rem, 2vw, 1.6rem);
-  font-weight: 700;
-  line-height: 1.25;
+  margin-top: 1.1rem;
+  color: var(--accent);
+  transition: color 0.4s 1.2s ease;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.4;
 }
 .landing__intro {
-  max-width: 34rem;
-  margin-top: 0.7rem;
-  font-size: clamp(1.05rem, 1.25vw, 1.2rem);
+  max-width: 33rem;
+  margin-top: 0.75rem;
+  font-size: 1.1875rem;
+  line-height: 1.58;
   text-wrap: pretty;
 }
 .landing__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1rem 2rem;
-  width: fit-content;
-  margin-top: 2rem;
+  gap: 0.75rem 1.75rem;
+  margin-top: 1.9rem;
 }
 
-/* Horizon */
+/* The view. A faint warm dome of light hangs over the city at night. */
 .landscape {
   position: absolute;
   inset: auto 0 0;
-  height: max(38svh, 25vw);
-  container-type: size;
+  height: var(--scene-height);
 }
-.landscape > svg {
+.landscape::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(46% 42% at 70% 52%, rgb(214 173 121 / 0.2), transparent 100%);
+  opacity: calc(1 - var(--day));
+}
+.landscape img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 72% 100%;
 }
-.landscape :is(.ridge-far) {
-  fill: color-mix(in oklab, #2f3a78, #8fb3d6 var(--mix));
+/* Once day is nearly full the night image leaves, or it would edge the ridges. */
+.landscape__night {
+  opacity: clamp(0, calc((1 - var(--day)) * 5), 1);
 }
-.landscape .ridge-near {
-  fill: color-mix(in oklab, #1f2a5e, #6c9ab8 var(--mix));
-}
-.haze-stop {
-  stop-color: color-mix(in oklab, #6d5683, #e5e9ea var(--mix));
-}
-.towers-back {
-  fill: color-mix(in oklab, #273066, #9db7cf var(--mix));
-}
-.towers-front {
-  fill: color-mix(in oklab, #131b45, #6f8fb0 var(--mix));
-}
-.windows {
-  stroke: #ffd48c;
-  stroke-width: 3;
-  opacity: calc(0.95 - 0.95 * var(--day));
-}
-.windows--back {
-  stroke: #ffc27a;
-  opacity: calc(0.6 - 0.6 * var(--day));
-}
-.water-far {
-  stop-color: color-mix(in oklab, #4c4a80, #a9d3e6 var(--mix));
-}
-.water-near {
-  stop-color: color-mix(in oklab, #0c1540, #3f8db8 var(--mix));
-}
-.city-reflection {
-  opacity: calc(0.75 - 0.68 * var(--day));
-}
-.bridge-line {
-  fill: none;
-  stroke: color-mix(in oklab, #0d1438, #44688c var(--mix));
-}
-.bridge-tower {
-  fill: color-mix(in oklab, #0d1438, #44688c var(--mix));
-}
-.beacon {
-  fill: #ff5c93;
-  animation: beacon 2.6s ease-in-out infinite;
-}
-@keyframes beacon {
-  50% {
-    opacity: 0.15;
-  }
-}
-.bluff {
-  fill: color-mix(in oklab, #070c26, #2c5a5c var(--mix));
-}
-
-/* Light on the water, always directly below the moon or sun. */
-.glitter {
-  --x: calc(76cqw + (27cqw - 76cqw) * var(--day));
-  position: absolute;
-  top: 66%;
-  left: 0;
-  width: clamp(90px, 13vw, 210px);
-  height: 33%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-evenly;
-  transform: translateX(calc(var(--x) - 50%));
-}
-.glitter i {
-  height: 2px;
-  border-radius: 2px;
-  background: color-mix(in oklab, #e4e9ff, #fff6cf var(--mix));
-  opacity: 0.55;
-  animation: glitter 4s ease-in-out infinite alternate;
-}
-.glitter i:nth-child(odd) {
-  animation-duration: 5.3s;
-  animation-direction: alternate-reverse;
-}
-.glitter i:nth-child(1) { width: 30%; }
-.glitter i:nth-child(2) { width: 44%; }
-.glitter i:nth-child(3) { width: 36%; }
-.glitter i:nth-child(4) { width: 62%; opacity: 0.45; }
-.glitter i:nth-child(5) { width: 48%; opacity: 0.4; }
-.glitter i:nth-child(6) { width: 74%; opacity: 0.32; }
-.glitter i:nth-child(7) { width: 56%; opacity: 0.26; }
-.glitter i:nth-child(8) { width: 88%; opacity: 0.18; }
-.glitter i:nth-child(9) { width: 60%; opacity: 0.12; }
-@keyframes glitter {
-  from {
-    transform: translateX(-9%) scaleX(0.72);
-  }
-  to {
-    transform: translateX(9%) scaleX(1.08);
-  }
-}
-
-/* Cars crossing the bridge at night. */
-.traffic circle {
-  offset-path: path('M-40 341Q400 321 840 341');
-  fill: #fff0c9;
-  opacity: calc(1 - var(--day));
-  animation: cross 46s linear infinite;
-}
-.traffic circle:nth-child(2) {
-  animation-duration: 39s;
-  animation-delay: -21s;
-}
-.traffic circle:nth-child(3),
-.traffic circle:nth-child(4) {
-  fill: #ff7a6b;
-  animation-direction: reverse;
-  animation-delay: -12s;
-}
-.traffic circle:nth-child(4) {
-  animation-duration: 52s;
-  animation-delay: -33s;
-}
-@keyframes cross {
-  from {
-    offset-distance: 0%;
-  }
-  to {
-    offset-distance: 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .traffic {
-    display: none;
-  }
+.landscape__day {
+  opacity: var(--day);
 }
 
 @media (max-width: 899px) and (min-height: 501px) {
   .landing__copy {
-    padding: 27svh 1.5rem calc(24svh + 3.5rem);
+    padding: 31svh 1.5rem calc(var(--scene-height) * 0.62);
   }
   .landing__name {
-    font-size: clamp(2.9rem, 15.5vw, 6.5rem);
-    white-space: normal;
-    width: min-content;
+    font-size: clamp(3rem, 13.5vw, 5.5rem);
+  }
+  .landing__intro {
+    font-size: 1.0625rem;
   }
 }
-
 /* Phones on their side */
 @media (max-height: 500px) {
   .landing__copy {
     align-self: center;
     padding: 1rem 7rem 1rem 1.5rem;
   }
+  .landing__name {
+    font-size: 2.9rem;
+  }
   .landing__role {
-    margin-top: 0.8rem;
-    font-size: 1.1rem;
+    margin-top: 0.6rem;
+    font-size: 1rem;
   }
   .landing__intro {
     max-width: 29rem;
-    margin-top: 0.35rem;
+    margin-top: 0.3rem;
     font-size: 1rem;
+    line-height: 1.5;
   }
   .landing__actions {
-    margin-top: 1rem;
+    margin-top: 0.9rem;
   }
 }

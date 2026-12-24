@@ -4,14 +4,14 @@ import { SECTIONS, type SectionId } from '@/hooks/useActiveSection'
 const LABELS: Record<SectionId, string> = { about: 'About', work: 'Work', contact: 'Contact' }
 
 /**
- * The only persistent navigation: a short stretch of road with three stops.
- * The arrow is the same marker that represents the visitor on the map.
+ * The only persistent navigation: a line with three stops. The arrow is the
+ * same marker that represents the visitor on the map.
  */
 export function Wayfinder({ active }: { active: SectionId }) {
   return (
     <nav className="wayfinder" aria-label="Sections" data-active={active}>
       <svg className="wayfinder__arrow" viewBox="0 0 24 24" aria-hidden>
-        <path d="M12 2.500 20 21l-8-4.200L4 21Z" />
+        <path d="M12 3 19 20l-7-3.600L5 20Z" />
       </svg>
       {SECTIONS.map((id) => (
         <a
@@ -23,8 +23,8 @@ export function Wayfinder({ active }: { active: SectionId }) {
             goToSection(id)
           }}
         >
+          <span>{LABELS[id]}</span>
           <i aria-hidden />
-          {LABELS[id]}
         </a>
       ))}
     </nav>

@@ -11,7 +11,7 @@ import {
 export type Theme = 'dark' | 'light'
 
 const STORAGE_KEY = 'sp-theme'
-const BROWSER_CHROME: Record<Theme, string> = { dark: '#070c22', light: '#8ec5e8' }
+const BROWSER_CHROME: Record<Theme, string> = { dark: '#070b12', light: '#e6e9ea' }
 
 interface ThemeContextValue {
   theme: Theme

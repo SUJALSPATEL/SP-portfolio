@@ -1,7 +1,7 @@
 /*
  * One number drives the whole day/night change. `--day` runs from 0 (night)
- * to 1 (day); scenery mixes its colours from it. It is set on `.daylight`
- * scopes rather than on <html> so the map and text never restyle per frame.
+ * to 1 (day); scenery cross-fades from it. It is set on `.daylight` scopes
+ * rather than on <html> so the map and text never restyle per frame.
  */
 @property --day {
   syntax: '<number>';
@@ -10,42 +10,62 @@
 }
 
 :root {
+  /* Motion */
   --sunrise: 2.8s cubic-bezier(0.45, 0.05, 0.25, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --quick: 0.2s ease;
+  --retint: 0.9s ease;
 
-  /* Where land meets sky on the contact road; the moon rests just above it. */
-  --horizon: 66;
+  /* Surfaces, darkest first */
+  --ground: #070b12;
+  --ground-raised: #0b1220;
+  --surface: #111b2a;
+  --surface-hover: #182537;
+  --line: rgb(197 208 222 / 0.14);
+  --line-strong: rgb(197 208 222 / 0.3);
 
-  --ground: #0a1130;
-  --ink: #eef1ff;
-  --ink-soft: #b9c3ea;
-  --panel: #101a45;
-  --panel-line: #3a4a8c;
-  --lamp: #ffc873;
-  --go: #ff5c93;
-  --go-strong: #ff83ad;
-  --on-go: #1a0a24;
-  --focus: #ffc873;
+  /* Text */
+  --ink: #e8ecf2;
+  --ink-soft: #a8b2c0;
+
+  /* Accent: city light. `fill` carries buttons, `accent` is for text and lines. */
+  --accent: #d6ad79;
+  --accent-fill: #d6ad79;
+  --accent-fill-hover: #e2bf92;
+  --on-accent: #1a1309;
+  --focus: #e2bf92;
+
+  /* Shape and space */
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 14px;
+  --gutter: clamp(1.5rem, 6.5vw, 7rem);
+  --rail: 6rem;
+
+  /* Sea horizon behind Contact, in percent of the viewport height. */
+  --horizon: 64;
   color-scheme: dark;
 }
 
 :root[data-theme='light'] {
-  --ground: #d6e8f2;
-  --ink: #0e1c48;
-  --ink-soft: #34467a;
-  --panel: #f7fbff;
-  --panel-line: #9db6d8;
-  --lamp: #a65a00;
-  --go: #ff5c93;
-  --go-strong: #ff7aa8;
-  --on-go: #1a0a24;
-  --focus: #0e1c48;
+  --ground: #e6e9ea;
+  --ground-raised: #eff1f0;
+  --surface: #f8f8f5;
+  --surface-hover: #ffffff;
+  --line: rgb(24 34 48 / 0.15);
+  --line-strong: rgb(24 34 48 / 0.34);
+  --ink: #17202c;
+  --ink-soft: #465362;
+  --accent: #82551f;
+  --accent-fill: #1c2837;
+  --accent-fill-hover: #2a3a4e;
+  --on-accent: #f6f2ea;
+  --focus: #17202c;
   color-scheme: light;
 }
 
 .daylight {
   --day: 0;
-  --mix: calc(var(--day) * 100%);
   /* A bell that peaks halfway: twilight, and the arc of the moon's path. */
   --dusk: calc(4 * var(--day) * (1 - var(--day)));
   transition: --day var(--sunrise);
@@ -58,24 +78,32 @@
   --color-ground: var(--ground);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
-  --color-panel: var(--panel);
-  --color-panel-line: var(--panel-line);
-  --color-lamp: var(--lamp);
-  --color-go: var(--go);
-  --color-on-go: var(--on-go);
-  --font-display: 'Anybody Variable', 'Arial Narrow', sans-serif;
-  --font-sans: 'Overpass Variable', 'Segoe UI', sans-serif;
+  --font-display: 'Source Serif 4 Variable', Georgia, serif;
+  --font-sans: 'Figtree Variable', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', Consolas, monospace;
 }
 
 @media (max-width: 899px) and (min-height: 501px) {
   :root {
-    --horizon: 77;
+    --horizon: 72;
   }
 }
-
 /* Phones on their side */
 @media (max-height: 500px) {
   :root {
-    --horizon: 84;
+    --horizon: 78;
   }
+}
+
+/* Names the map still uses. */
+:root {
+  --panel: var(--ground-raised);
+  --panel-line: var(--line-strong);
+  --lamp: var(--accent);
+  --go: var(--accent-fill);
+  --go-strong: var(--accent-fill-hover);
+  --on-go: var(--on-accent);
+}
+.daylight {
+  --mix: calc(var(--day) * 100%);
 }
