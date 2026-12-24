@@ -120,7 +120,7 @@ export function MapLayers({ camera }: { camera: MapCamera }) {
   }, [theme])
 
   return (
-    <>
+    <div className="map-layers">
       <div className="map-bitmaps">
         {[0, 1].map((index) => (
           <canvas
@@ -145,6 +145,6 @@ export function MapLayers({ camera }: { camera: MapCamera }) {
           <MapLabels />
         </g>
       </svg>
-    </>
+    </div>
   )
 }

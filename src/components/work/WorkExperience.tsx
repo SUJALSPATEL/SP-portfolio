@@ -1,35 +1,140 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { projects, type Project } from '@/content/projects'
 import { MapCamera } from '@/map/camera'
 import { nodes, START_NODE } from '@/map/roads'
 import { WORLD } from '@/map/world'
+import { DestinationList } from './DestinationList'
 import { InteractiveMap } from './InteractiveMap'
 import { MapControls } from './MapControls'
+import { PlayerMarker } from './PlayerMarker'
+import { ProjectMarker } from './ProjectMarker'
+import { RouteAnimator } from './RouteAnimator'
+import { useJourney } from './useJourney'
 
 /** The part of the sheet the overview should always show. */
-const CITY_BOUNDS = { minX: 330, minY: 110, maxX: 2930, maxY: 1990 }
+const CITY_BOUNDS = { minX: 330, minY: 80, maxX: 2930, maxY: 2040 }
+const OPENING_ZOOM = 1.7
 
-export function WorkExperience() {
+export function WorkExperience({ active }: { active: boolean }) {
   const [camera] = useState(() => new MapCamera(WORLD, CITY_BOUNDS))
+  const { journey, phase } = useJourney(camera)
+  const [selected, setSelected] = useState<Project | null>(null)
+  const [currentId, setCurrentId] = useState<string | null>(null)
+  const [highlightedId, setHighlightedId] = useState<string | null>(null)
   const stage = useRef<HTMLDivElement>(null)
+  const travelling = phase === 'plotting' || phase === 'driving' || phase === 'arriving'
+  const open = phase === 'open'
 
-  const reset = useCallback(() => void camera.flyTo(camera.overview(), 900), [camera])
-  const locate = useCallback(() => {
+  // Opening shot: start close on the visitor, pull out to the whole city.
+  const opened = useRef(false)
+  useEffect(() => {
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (opened.current || calm) return
     const [x, y] = nodes[START_NODE]
-    void camera.flyTo({ x, y, k: Math.max(camera.view.k, 0.9) }, 900)
+    camera.set({ x, y, k: OPENING_ZOOM })
   }, [camera])
-  const noop = useCallback(() => {}, [])
+  useEffect(() => {
+    if (!active || opened.current) return
+    opened.current = true
+    if (camera.view.k > camera.minZoom * 1.05) void camera.flyTo(camera.overview(), 1900)
+  }, [active, camera])
+
+  const showOverview = useCallback(() => void camera.flyTo(camera.overview(), 900), [camera])
+  const goToPlayer = useCallback(() => {
+    const { x, y } = journey.frame.player
+    void camera.flyTo({ x, y, k: Math.max(camera.view.k, 1) }, 900)
+  }, [camera, journey])
+  const releaseCamera = useCallback(() => journey.releaseCamera(), [journey])
+
+  const select = useCallback(
+    (project: Project) => {
+      setSelected(project)
+      setHighlightedId(null)
+      void journey.travelTo(project.nodeId)
+    },
+    [journey],
+  )
+
+  useEffect(() => {
+    if (open && selected) setCurrentId(selected.id)
+  }, [open, selected])
+
+  const close = useCallback(() => {
+    const marker = selected && document.getElementById(`marker-${selected.id}`)
+    journey.close()
+    setSelected(null)
+    showOverview()
+    // The map is inert until this render commits.
+    requestAnimationFrame(() => marker?.focus({ preventScroll: true }))
+  }, [journey, selected, showOverview])
+
+  // Nothing to show at the destination yet: return to the overview.
+  useEffect(() => {
+    if (open) close()
+  }, [open, close])
+
+  useEffect(() => {
+    if (!travelling && !open) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      if (open) close()
+      else journey.skip()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [travelling, open, close, journey])
 
   return (
     <section id="work" className="scene work" tabIndex={-1} aria-labelledby="work-title">
-      <header className="work__header">
+      <header className="work__header" data-hidden={open || undefined}>
         <h2 id="work-title">Work</h2>
-        <p>Drag to look around. Scroll to zoom.</p>
+        <p aria-live="polite">
+          {travelling && selected
+            ? `Driving to ${selected.name}`
+            : 'Pick a place and I’ll drive you there.'}
+        </p>
+        {travelling && (
+          <button type="button" className="text-link" onClick={() => journey.skip()}>
+            Skip the drive
+          </button>
+        )}
       </header>
-      <div className="work__frame">
-        <InteractiveMap camera={camera} stageRef={stage} onUserMove={noop} onReset={reset}>
-          {null}
-        </InteractiveMap>
-        <MapControls camera={camera} onReset={reset} onLocate={locate} />
+
+      <div className="work__frame" data-phase={phase}>
+        <div className="work__map" inert={open}>
+          <InteractiveMap
+            camera={camera}
+            stageRef={stage}
+            onUserMove={releaseCamera}
+            onReset={showOverview}
+          >
+            <RouteAnimator camera={camera} journey={journey} />
+            {projects.map((project) => (
+              <ProjectMarker
+                key={project.id}
+                project={project}
+                camera={camera}
+                state={
+                  selected?.id === project.id ? 'target' : currentId === project.id ? 'here' : 'idle'
+                }
+                highlighted={highlightedId === project.id}
+                disabled={travelling}
+                onSelect={select}
+              />
+            ))}
+            <PlayerMarker camera={camera} journey={journey} />
+          </InteractiveMap>
+          <MapControls camera={camera} onReset={showOverview} onLocate={goToPlayer} />
+        </div>
+      </div>
+
+      <div className="work__places" inert={open}>
+        <DestinationList
+          currentId={currentId}
+          disabled={travelling}
+          onSelect={select}
+          onHighlight={setHighlightedId}
+        />
       </div>
     </section>
   )

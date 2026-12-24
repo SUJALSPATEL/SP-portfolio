@@ -70,14 +70,14 @@ export const districts: readonly District[] = [
   },
   {
     name: 'The Narrows',
-    label: { at: [2560, 400], size: 32 },
+    label: { at: [2625, 398], size: 32 },
     area: [[2150, 330], [2370, 300], [2590, 360], [2750, 490], [2800, 660], [2600, 590], [2440, 600], [2250, 560], [2140, 500]],
     grid: { angle: 14, width: 94, height: 58, street: 11 },
     style: 'works',
   },
   {
     name: 'Papermill',
-    label: { at: [2420, 980], size: 34 },
+    label: { at: [2410, 1172], size: 34 },
     area: [[2210, 960], [2330, 840], [2590, 940], [2620, 1190], [2380, 1350], [2230, 1230], [2130, 1130]],
     grid: { angle: -6, width: 104, height: 64, street: 11 },
     style: 'works',

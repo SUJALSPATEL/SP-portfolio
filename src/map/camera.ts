@@ -90,6 +90,11 @@ export class MapCamera {
     for (const listener of this.#listeners) listener(this.view, this.viewport)
   }
 
+  /** What `view` becomes once zoom limits and sheet edges are applied. */
+  fitWithin(view: View): View {
+    return this.#constrain(view)
+  }
+
   toScreen(x: number, y: number) {
     return {
       x: (x - this.view.x) * this.view.k + this.viewport.width / 2,

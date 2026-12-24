@@ -13,7 +13,7 @@ export function App() {
       <NightSky section={section} />
       <main>
         <LandingPage />
-        <WorkExperience />
+        <WorkExperience active={section === 'work'} />
         <section id="contact" className="scene" tabIndex={-1} aria-label="Contact" />
       </main>
       <Wayfinder active={section} />

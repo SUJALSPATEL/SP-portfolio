@@ -121,16 +121,218 @@
   opacity: 0;
 }
 
+/* Route, markers and player: constant size on screen */
+.map-layers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  transition: filter 0.6s var(--ease-out);
+}
+[data-phase='arriving'] .map-layers {
+  filter: blur(7px);
+  transition: filter 1.3s cubic-bezier(0.5, 0, 0.75, 0);
+}
+[data-phase='open'] .map-layers {
+  filter: blur(3px) brightness(0.7);
+  transition: filter 0.9s var(--ease-out);
+}
+.route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.route path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.route__casing {
+  stroke: #2a0b2b;
+  opacity: 0.75;
+}
+.route__line {
+  stroke: var(--go);
+}
+.route__shine {
+  stroke: #ffe3ec;
+}
+
+.marker {
+  position: absolute;
+  z-index: 2;
+  /* Offset so the pin's tip, not its corner, sits on the location. */
+  top: -51px;
+  left: -22px;
+  width: 44px;
+  height: 54px;
+  color: #1a0a24;
+}
+.marker:focus-visible {
+  outline: none;
+}
+.marker__pin {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-origin: 50% 100%;
+  transition: scale 0.35s var(--ease-out);
+}
+.marker__pin svg:first-child {
+  position: absolute;
+  inset: 0;
+  fill: var(--pin, #ffc873);
+  stroke: #1c1440;
+  stroke-width: 3;
+  transition: fill 0.25s;
+}
+.marker__glyph {
+  position: absolute;
+  top: 9px;
+  left: 11px;
+  font-size: 22px;
+}
+.marker__label {
+  position: absolute;
+  bottom: 60px;
+  left: 50%;
+  padding: 0.42rem 0.8rem 0.35rem;
+  border-radius: 8px;
+  background: #1c1440;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  translate: -50% 6px;
+  transition:
+    opacity 0.18s,
+    translate 0.3s var(--ease-out);
+  pointer-events: none;
+}
+.marker[data-side='left'] .marker__label {
+  bottom: 18px;
+  translate: calc(-100% - 28px) 0;
+}
+.marker[data-side='right'] .marker__label {
+  bottom: 18px;
+  translate: 28px 0;
+}
+.marker:is(:hover, :focus-visible, [data-highlighted], [data-state='target']) {
+  z-index: 4;
+}
+.marker:is(:hover, :focus-visible, [data-highlighted]) .marker__pin {
+  scale: 1.18;
+}
+.marker:is(:hover, :focus-visible, [data-highlighted], [data-state='target']) .marker__label {
+  opacity: 1;
+}
+.marker[data-side='top']:is(:hover, :focus-visible, [data-highlighted], [data-state='target'])
+  .marker__label {
+  translate: -50% 0;
+}
+.marker:focus-visible .marker__pin svg:first-child {
+  stroke: var(--focus);
+  stroke-width: 5;
+}
+.marker[data-state='target'] {
+  --pin: var(--go);
+}
+.marker[data-state='here'] {
+  --pin: #b9f0d8;
+}
+/* Make room for the visitor, who is standing right there. */
+.marker[data-state='here'] .marker__pin,
+[data-phase='open'] .marker[data-state='target'] .marker__pin {
+  translate: 0 -22px;
+}
+.marker[data-state='here'] .marker__label,
+[data-phase='open'] .marker[data-state='target'] .marker__label {
+  margin-bottom: 22px;
+}
+/* Off-screen places wait at the edge as smaller, round-looking pins. */
+.marker[data-outside] .marker__pin {
+  translate: 0 22px;
+  scale: 0.66;
+  transform-origin: 50% 40%;
+}
+.marker[data-outside]:is(:hover, :focus-visible, [data-highlighted]) .marker__pin {
+  scale: 0.84;
+}
+[data-phase='plotting'] .marker[data-outside],
+[data-phase='driving'] .marker[data-outside],
+[data-phase='arriving'] .marker[data-outside] {
+  visibility: hidden;
+}
+.marker[aria-disabled] {
+  cursor: default;
+}
+
+.player {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.player svg {
+  position: absolute;
+  top: -20px;
+  left: -20px;
+  width: 40px;
+  fill: #fff;
+  stroke: #1c1440;
+  stroke-width: 3.4;
+  stroke-linejoin: round;
+}
+.player i {
+  position: absolute;
+  top: -30px;
+  left: -30px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgb(255 92 147 / 0.5);
+  animation: locate 2.6s var(--ease-out) infinite;
+}
+@keyframes locate {
+  from {
+    transform: scale(0.35);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+[data-phase='driving'] .player i {
+  animation: none;
+  opacity: 0;
+}
+
 /* Heads-up elements */
 .work__header {
   position: absolute;
   z-index: 5;
   top: 2.4rem;
   left: 2.6rem;
+  z-index: 7;
   pointer-events: none;
   /* Same halo as the map lettering, so it reads over any terrain. */
   -webkit-text-stroke: 7px var(--label-halo);
   paint-order: stroke fill;
+}
+.work__header {
+  transition: opacity 0.4s;
+}
+.work__header[data-hidden] {
+  opacity: 0;
+}
+.work__header button {
+  pointer-events: auto;
 }
 .work__header h2 {
   font-family: var(--font-display);
@@ -216,4 +418,103 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+}
+
+.work__map {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.work__places {
+  position: absolute;
+  z-index: 5;
+  bottom: 2.25rem;
+  left: 2.25rem;
+  max-width: calc(100% - 14rem);
+}
+.destinations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.destinations button {
+  min-height: 2.75rem;
+  padding: 0.45rem 0.95rem 0.35rem;
+  border: 2px solid var(--panel-line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 0.9688rem;
+  font-weight: 650;
+  line-height: 1.2;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.destinations button:hover:not([aria-disabled]) {
+  background: var(--ink);
+  color: var(--panel);
+}
+.destinations [aria-current] {
+  border-color: #6cc9a4;
+}
+.destinations [aria-disabled] {
+  cursor: default;
+}
+[data-phase='open'] ~ .work__places {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+@media (max-width: 899px) {
+  /* Bars above and below the map give the thumb somewhere to scroll the page. */
+  .work {
+    grid-template-rows: auto 1fr auto;
+    gap: 0.75rem;
+    height: 100svh;
+    padding: 1rem 0 calc(4.6rem + env(safe-area-inset-bottom));
+  }
+  .work__header {
+    position: static;
+    padding-inline: 1.25rem;
+    min-height: 4.6rem;
+    -webkit-text-stroke: 0;
+  }
+  .work__header h2 {
+    font-size: 2rem;
+  }
+  .work__header p {
+    margin-top: 0.15rem;
+  }
+  .work__header button {
+    position: absolute;
+    top: 1rem;
+    right: 1.25rem;
+    font-size: 1rem;
+  }
+  .work__frame {
+    border-radius: 0;
+  }
+  .work__frame::after {
+    border-inline: 0;
+  }
+  .work__places {
+    position: static;
+    max-width: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .destinations {
+    flex-wrap: nowrap;
+    width: max-content;
+    padding-inline: 1.25rem;
+  }
+  .map-controls {
+    right: 0.75rem;
+    bottom: 0.75rem;
+    gap: 0.45rem;
+  }
+  .zoom-level {
+    display: none;
+  }
 }
