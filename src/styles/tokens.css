@@ -13,6 +13,9 @@
   --sunrise: 2.8s cubic-bezier(0.45, 0.05, 0.25, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
+  /* Where land meets sky on the contact road; the moon rests just above it. */
+  --horizon: 66;
+
   --ground: #0a1130;
   --ink: #eef1ff;
   --ink-soft: #b9c3ea;
@@ -62,4 +65,17 @@
   --color-on-go: var(--on-go);
   --font-display: 'Anybody Variable', 'Arial Narrow', sans-serif;
   --font-sans: 'Overpass Variable', 'Segoe UI', sans-serif;
+}
+
+@media (max-width: 899px) and (min-height: 501px) {
+  :root {
+    --horizon: 77;
+  }
+}
+
+/* Phones on their side */
+@media (max-height: 500px) {
+  :root {
+    --horizon: 84;
+  }
 }

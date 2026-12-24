@@ -129,7 +129,7 @@ export const bridge = {
 }
 
 /** Dark headland and pines framing the bottom corners. */
-function pine(x: number, base: number, height: number) {
+export function pine(x: number, base: number, height: number) {
   const w = height * 0.2
   let d = `M${x} ${base - height}`
   const tiers = 5

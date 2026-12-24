@@ -2,10 +2,10 @@ import { memo, useEffect, useRef } from 'react'
 import type { Project } from '@/content/projects'
 import type { MapCamera } from '@/map/camera'
 import { nodes, type NodeId } from '@/map/roads'
+import { isCompactLayout } from './layout'
 import { ProjectGlyph } from './ProjectGlyph'
 
 const EDGE = 30
-const WIDE = 880
 
 export type MarkerState = 'idle' | 'target' | 'here'
 
@@ -40,7 +40,7 @@ export const ProjectMarker = memo(function ProjectMarker({
       const sx = Math.min(width - EDGE, Math.max(EDGE, at.x))
       let sy = Math.min(height - EDGE, Math.max(EDGE, at.y))
       const outside = Math.hypot(sx - at.x, sy - at.y) > EDGE
-      if (outside && width >= WIDE) {
+      if (outside && !isCompactLayout()) {
         // Waiting pins stay clear of the title and the list of projects.
         if (sx < 340) sy = Math.max(sy, 150)
         if (sx < 800) sy = Math.min(sy, height - 104)

@@ -8,6 +8,8 @@ import { rasterizeMap } from './rasterizeMap'
 
 const SETTLE_DELAY = 130
 const FADE = 900
+/** Slightly longer than the sunrise and the opening title. */
+const SKY_SETTLES = 3200
 
 /**
  * Three layers, back to front:
@@ -17,7 +19,7 @@ const FADE = 900
  *     camera settles and rides along until the view has changed too much.
  *  3. Place names, redrawn every frame because there are only a few.
  */
-export function MapLayers({ camera }: { camera: MapCamera }) {
+export function MapLayers({ camera, active }: { camera: MapCamera; active: boolean }) {
   const { theme } = useTheme()
   const canvases = useRef<(HTMLCanvasElement | null)[]>([])
   const front = useRef(0)
@@ -28,6 +30,13 @@ export function MapLayers({ camera }: { camera: MapCamera }) {
   const artwork = useRef<SVGGElement>(null)
   const labels = useRef<SVGGElement>(null)
   const refreshDetail = useRef(() => {})
+  const onScreen = useRef(active)
+  const paintNow = useRef(() => {})
+
+  useEffect(() => {
+    onScreen.current = active
+    if (active) paintNow.current()
+  }, [active])
 
   useEffect(() => {
     const svg = detail.current!
@@ -83,6 +92,7 @@ export function MapLayers({ camera }: { camera: MapCamera }) {
   useLayoutEffect(() => {
     let current = true
     let fade: Animation | undefined
+    let wait = 0
     const next = ready.current ? 1 - front.current : front.current
     const canvas = canvases.current[next]!
     const previous = canvases.current[1 - next]!
@@ -92,7 +102,18 @@ export function MapLayers({ camera }: { camera: MapCamera }) {
       detail.current!.dataset.stale = ''
     }
 
-    void rasterizeMap(artwork.current!, canvas, theme, () => current).then(async (drawn) => {
+    // Painting the bitmap holds up a few frames. Off screen it waits its turn,
+    // so the sky's own transition stays smooth.
+    const turn = new Promise<void>((resolve) => {
+      if (onScreen.current) return resolve()
+      paintNow.current = resolve
+      wait = window.setTimeout(resolve, SKY_SETTLES)
+    })
+
+    const paint = async () => {
+      await turn
+      if (!current) return
+      const drawn = await rasterizeMap(artwork.current!, canvas, theme, () => current)
       if (!current) return
       if (!drawn) {
         fading.current = false
@@ -112,9 +133,12 @@ export function MapLayers({ camera }: { camera: MapCamera }) {
       // Release the old bitmap; only one is kept between theme changes.
       previous.width = previous.height = 0
       refreshDetail.current()
-    })
+    }
+    void paint()
+
     return () => {
       current = false
+      window.clearTimeout(wait)
       fade?.cancel()
     }
   }, [theme])

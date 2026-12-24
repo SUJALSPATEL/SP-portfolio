@@ -33,15 +33,11 @@
 }
 
 .sky__night {
-  background:
-    radial-gradient(90% 60% at 74% 18%, #24377c 0%, transparent 70%),
-    linear-gradient(180deg, #060b20 0%, #0b1540 34%, #1b2a66 64%, #45447f 84%, #8a5f7e 100%);
+  background: linear-gradient(180deg, #060b20 0%, #0b1540 34%, #1b2a66 64%, #45447f 84%, #8a5f7e 100%);
 }
 .sky__day {
   opacity: var(--day);
-  background:
-    radial-gradient(70% 60% at 27% 15%, #fff5cf 0%, transparent 65%),
-    linear-gradient(180deg, #4a9ad9 0%, #82c0ea 42%, #c2e2f2 74%, #f3ead9 100%);
+  background: linear-gradient(180deg, #4a9ad9 0%, #82c0ea 42%, #c2e2f2 74%, #f3ead9 100%);
 }
 .sky__twilight {
   opacity: calc(var(--dusk) * 0.88);
@@ -92,7 +88,7 @@
   --x: calc(76cqw + (27cqw - 76cqw) * var(--day));
   --y: calc(24cqh - 10cqh * var(--day) - 11cqh * var(--dusk));
   /* On the contact horizon it sets, then rises again as the other light. */
-  --low-y: calc(55cqh + 34cqh * var(--dusk));
+  --low-y: calc((var(--horizon) - 5) * 1cqh + 24cqh * var(--dusk));
   position: absolute;
   top: 0;
   left: 0;
@@ -125,14 +121,14 @@
 .orb__glow {
   --glow: color-mix(in oklab, #a3b4fb, #fff1bd var(--mix));
   position: absolute;
-  inset: -130%;
+  inset: -230%;
   border-radius: 50%;
   background: radial-gradient(
     closest-side,
-    rgb(from var(--glow) r g b / 0.62) 26%,
-    rgb(from var(--glow) r g b / 0.34) 38%,
-    rgb(from var(--glow) r g b / 0.14) 58%,
-    rgb(from var(--glow) r g b / 0.04) 78%,
+    rgb(from var(--glow) r g b / 0.62) 17%,
+    rgb(from var(--glow) r g b / 0.36) 26%,
+    rgb(from var(--glow) r g b / 0.18) 44%,
+    rgb(from var(--glow) r g b / 0.06) 70%,
     transparent 100%
   );
   opacity: calc(0.62 + 0.3 * var(--day) + 0.1 * var(--dusk));

@@ -357,8 +357,6 @@
   bottom: 1.25rem;
   display: grid;
   gap: 0.6rem;
-}
-.map-controls {
   transition: opacity 0.3s;
 }
 [data-phase='open'] .map-controls {
@@ -471,12 +469,16 @@
 .destinations [aria-disabled] {
   cursor: default;
 }
+/* Scrolling rows would clip an outer ring. */
+.destinations button:focus-visible {
+  outline-offset: -4px;
+}
 [data-phase='open'] ~ .work__places {
   opacity: 0;
   transition: opacity 0.3s;
 }
 
-@media (max-width: 899px) {
+@media (max-width: 899px) and (min-height: 501px) {
   /* Bars above and below the map give the thumb somewhere to scroll the page. */
   .work {
     grid-template-rows: auto 1fr auto;
@@ -534,5 +536,37 @@
   }
   .zoom-level {
     display: none;
+  }
+}
+
+/* Phones on their side: controls down the free right edge, places in one row. */
+@media (max-height: 500px) {
+  .work {
+    min-height: 0;
+    padding: 0.5rem 6rem 0.5rem 0.5rem;
+  }
+  .work__header h2 {
+    font-size: 1.9rem;
+  }
+  .map-controls {
+    top: 0.75rem;
+    right: 0.75rem;
+    bottom: auto;
+    gap: 0.45rem;
+  }
+  .zoom-level {
+    display: none;
+  }
+  .work__places {
+    right: 6.75rem;
+    bottom: 1.25rem;
+    left: 1.25rem;
+    max-width: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .destinations {
+    flex-wrap: nowrap;
+    width: max-content;
   }
 }

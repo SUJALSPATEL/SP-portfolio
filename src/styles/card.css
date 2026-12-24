@@ -193,7 +193,7 @@
   background: color-mix(in oklab, var(--panel-line) 45%, transparent);
 }
 
-@media (max-width: 899px) {
+@media (max-width: 899px) and (min-height: 501px) {
   .place-card {
     inset: auto 0 0;
     align-items: end;
@@ -245,5 +245,28 @@
 @keyframes lay-road-down {
   from {
     transform: scaleY(0);
+  }
+}
+
+/* Phones on their side */
+@media (max-height: 500px) and (max-width: 899px) {
+  .place-card {
+    inset: 0.6rem 0.6rem 0.6rem auto;
+  }
+  .place-card__sheet {
+    padding: 1.2rem 1.4rem 1.3rem;
+  }
+  .place-card__glyph {
+    width: 3.2rem;
+    height: 3.2rem;
+    font-size: 1.5rem;
+  }
+  .pipeline li {
+    padding-inline: 0.15rem;
+    font-size: 0.8125rem;
+  }
+  .place-card__columns {
+    grid-template-columns: 1fr;
+    gap: 1.3rem;
   }
 }

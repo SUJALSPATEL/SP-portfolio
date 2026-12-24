@@ -4,6 +4,7 @@ import { MapLayers } from './MapLayers'
 import { useMapGestures } from './useMapGestures'
 
 interface InteractiveMapProps {
+  active: boolean
   camera: MapCamera
   stageRef: RefObject<HTMLDivElement | null>
   onUserMove: () => void
@@ -16,7 +17,14 @@ interface InteractiveMapProps {
  * Viewport of the map: measures itself, takes input, and stacks the artwork
  * below overlays that keep a constant size on screen.
  */
-export function InteractiveMap({ camera, stageRef, onUserMove, onReset, children }: InteractiveMapProps) {
+export function InteractiveMap({
+  active,
+  camera,
+  stageRef,
+  onUserMove,
+  onReset,
+  children,
+}: InteractiveMapProps) {
   useLayoutEffect(() => {
     const stage = stageRef.current!
     const measureStage = () =>
@@ -37,7 +45,7 @@ export function InteractiveMap({ camera, stageRef, onUserMove, onReset, children
       role="group"
       aria-label="City map of projects. Arrow keys pan, plus and minus zoom, zero resets the view."
     >
-      <MapLayers camera={camera} />
+      <MapLayers camera={camera} active={active} />
       {children}
     </div>
   )

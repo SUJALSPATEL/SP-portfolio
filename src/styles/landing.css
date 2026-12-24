@@ -198,7 +198,7 @@
   }
 }
 
-@media (max-width: 899px) {
+@media (max-width: 899px) and (min-height: 501px) {
   .landing__copy {
     padding: 27svh 1.5rem calc(24svh + 3.5rem);
   }
@@ -206,5 +206,25 @@
     font-size: clamp(2.9rem, 15.5vw, 6.5rem);
     white-space: normal;
     width: min-content;
+  }
+}
+
+/* Phones on their side */
+@media (max-height: 500px) {
+  .landing__copy {
+    align-self: center;
+    padding: 1rem 7rem 1rem 1.5rem;
+  }
+  .landing__role {
+    margin-top: 0.8rem;
+    font-size: 1.1rem;
+  }
+  .landing__intro {
+    max-width: 29rem;
+    margin-top: 0.35rem;
+    font-size: 1rem;
+  }
+  .landing__actions {
+    margin-top: 1rem;
   }
 }

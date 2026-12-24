@@ -101,6 +101,7 @@ export function WorkExperience({ active }: { active: boolean }) {
       <div className="work__frame" data-phase={phase}>
         <div className="work__map" inert={open}>
           <InteractiveMap
+            active={active}
             camera={camera}
             stageRef={stage}
             onUserMove={releaseCamera}

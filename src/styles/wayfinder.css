@@ -72,7 +72,7 @@
   transition: transform 0.7s var(--ease-out);
 }
 
-@media (max-width: 899px) {
+@media (max-width: 899px) and (min-height: 501px) {
   .wayfinder {
     --gap: 5.25rem;
     inset: auto 0 0;
@@ -82,6 +82,10 @@
     height: calc(4rem + env(safe-area-inset-bottom));
     translate: none;
     pointer-events: none;
+    background: linear-gradient(
+      transparent,
+      color-mix(in oklab, var(--ground) 78%, transparent) 50%
+    );
   }
   .wayfinder::before {
     top: 1.2rem;
