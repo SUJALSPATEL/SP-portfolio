@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { projects, type Project } from '@/content/projects'
 import { MapCamera } from '@/map/camera'
+import { boundsOf } from '@/map/geometry'
 import { nodes, START_NODE } from '@/map/roads'
 import { WORLD } from '@/map/world'
 import { DestinationList } from './DestinationList'
@@ -12,12 +13,18 @@ import { ProjectMarker } from './ProjectMarker'
 import { RouteAnimator } from './RouteAnimator'
 import { useJourney } from './useJourney'
 
-/** The part of the sheet the overview should always show. */
-const CITY_BOUNDS = { minX: 330, minY: 80, maxX: 2930, maxY: 2040 }
+/** The overview always shows every place, with room for its marker. */
+const places = boundsOf(Object.values(nodes))
+const CONTENT = {
+  minX: places.minX - 90,
+  minY: places.minY - 190,
+  maxX: places.maxX + 110,
+  maxY: places.maxY + 90,
+}
 const OPENING_ZOOM = 1.7
 
 export function WorkExperience({ active }: { active: boolean }) {
-  const [camera] = useState(() => new MapCamera(WORLD, CITY_BOUNDS))
+  const [camera] = useState(() => new MapCamera(WORLD, CONTENT))
   const { journey, phase } = useJourney(camera)
   const [selected, setSelected] = useState<Project | null>(null)
   const [currentId, setCurrentId] = useState<string | null>(null)
@@ -82,22 +89,6 @@ export function WorkExperience({ active }: { active: boolean }) {
 
   return (
     <section id="work" className="scene work" tabIndex={-1} aria-labelledby="work-title">
-      <header className="work__header" data-hidden={open || undefined}>
-        <h2 id="work-title">Work</h2>
-        <p aria-live="polite">
-          {travelling && selected
-            ? `Driving to ${selected.name}`
-            : open && selected
-              ? `You’re at ${selected.name}`
-              : 'Pick a place and I’ll drive you there.'}
-        </p>
-        {travelling && (
-          <button type="button" className="text-link" onClick={() => journey.skip()}>
-            Skip the drive
-          </button>
-        )}
-      </header>
-
       <div className="work__frame" data-phase={phase}>
         <div className="work__map" inert={open}>
           <InteractiveMap
@@ -124,17 +115,40 @@ export function WorkExperience({ active }: { active: boolean }) {
             <PlayerMarker camera={camera} journey={journey} />
           </InteractiveMap>
           <MapControls camera={camera} onReset={showOverview} onLocate={goToPlayer} />
+          <p className="map-credit">
+            <span>Los Angeles, map data </span>
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+              © OpenStreetMap contributors
+            </a>
+          </p>
         </div>
         <ProjectDetailCard project={open ? selected : null} onClose={close} />
       </div>
 
-      <div className="work__places" inert={open}>
-        <DestinationList
-          currentId={currentId}
-          disabled={travelling}
-          onSelect={select}
-          onHighlight={setHighlightedId}
-        />
+      <div className="work__panel" data-phase={phase}>
+        <header className="work__header">
+          <h2 id="work-title">Work</h2>
+          <p aria-live="polite">
+            {travelling && selected
+              ? `Driving to ${selected.name}`
+              : open && selected
+                ? `You’re at ${selected.name}`
+                : 'Pick a place and I’ll drive you there.'}
+          </p>
+          {travelling && (
+            <button type="button" className="text-link" onClick={() => journey.skip()}>
+              Skip the drive
+            </button>
+          )}
+        </header>
+        <div className="work__places" inert={open}>
+          <DestinationList
+            currentId={currentId}
+            disabled={travelling}
+            onSelect={select}
+            onHighlight={setHighlightedId}
+          />
+        </div>
       </div>
     </section>
   )

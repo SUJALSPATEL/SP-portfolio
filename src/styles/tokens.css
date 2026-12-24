@@ -94,16 +94,3 @@
     --horizon: 78;
   }
 }
-
-/* Names the map still uses. */
-:root {
-  --panel: var(--ground-raised);
-  --panel-line: var(--line-strong);
-  --lamp: var(--accent);
-  --go: var(--accent-fill);
-  --go-strong: var(--accent-fill-hover);
-  --on-go: var(--on-accent);
-}
-.daylight {
-  --mix: calc(var(--day) * 100%);
-}

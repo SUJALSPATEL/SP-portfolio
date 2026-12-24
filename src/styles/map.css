@@ -1,39 +1,34 @@
-/* Section layout: the map plus margins where the page still scrolls. */
+/* Section layout: the map plus a margin where the page still scrolls. */
 .work {
   display: grid;
   grid-template-rows: 1fr;
   height: 100svh;
-  min-height: 34rem;
-  padding: 1rem 6rem 1rem 1rem;
+  min-height: 36rem;
+  padding: 1rem var(--rail) 1rem 1rem;
   background: var(--ground);
   color: var(--ink);
   transition:
-    color 0.8s ease,
-    background-color 1s ease;
+    color var(--retint),
+    background-color var(--retint);
 }
 .work__frame {
   position: relative;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border-radius: 18px;
-  background: var(--sea);
-  transition: background-color 0.9s ease;
+  border-radius: var(--radius-l);
+  background: #61737d;
 }
-.work__frame::after {
-  content: '';
+.work__map {
   position: absolute;
-  z-index: 6;
   inset: 0;
-  border: 2px solid var(--panel-line);
   border-radius: inherit;
-  pointer-events: none;
 }
-
 .map-stage {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  border-radius: inherit;
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -43,85 +38,10 @@
   cursor: grabbing;
 }
 .map-stage:focus-visible {
-  outline-offset: -6px;
-  border-radius: 18px;
-}
-.map-bitmap,
-.map-detail,
-.map-labels {
-  position: absolute;
-  top: 0;
-  left: 0;
-  transform-origin: 0 0;
-  pointer-events: none;
-}
-.map-bitmaps {
-  isolation: isolate;
-}
-.map-bitmap {
-  will-change: transform;
-}
-.map-detail,
-.map-labels {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.map-detail {
-  will-change: transform;
-}
-.map-detail[data-stale] {
-  visibility: hidden;
+  outline-offset: -4px;
 }
 
-/* Lettering */
-.shield rect {
-  fill: var(--casing);
-  stroke: var(--freeway);
-  stroke-width: 2.5;
-}
-[data-theme='light'] .shield rect {
-  fill: #16275a;
-}
-.shield text {
-  fill: #fff;
-  font: 750 17px var(--font-sans);
-  text-anchor: middle;
-}
-.labels text {
-  text-anchor: middle;
-  font-family: var(--font-sans);
-  paint-order: stroke;
-  stroke-linejoin: round;
-  transition: opacity 0.25s ease;
-}
-.label-district {
-  fill: var(--label);
-  stroke: var(--label-halo);
-  stroke-width: 8;
-  font-weight: 750;
-}
-.label-park {
-  fill: var(--label-soft);
-  stroke: var(--park);
-  stroke-width: 7;
-  font-weight: 650;
-  font-style: italic;
-}
-.label-water {
-  fill: var(--label-water);
-  font-weight: 500;
-  font-style: italic;
-  letter-spacing: 0.06em;
-}
-[data-detail='near'] .labels text {
-  opacity: 0.75;
-}
-[data-detail='far'] :is(.label-park, .label-water, .shield, .label-district) {
-  opacity: 0;
-}
-
-/* Route, markers and player: constant size on screen */
+/* Painted layers */
 .map-layers {
   position: absolute;
   inset: 0;
@@ -130,16 +50,116 @@
   transition: filter 0.6s var(--ease-out);
 }
 [data-phase='arriving'] .map-layers {
-  filter: blur(7px);
+  filter: blur(6px);
   transition: filter 1.3s cubic-bezier(0.5, 0, 0.75, 0);
 }
 [data-phase='open'] .map-layers {
-  filter: blur(3px) brightness(0.7);
+  filter: blur(2.5px) brightness(0.72);
   transition: filter 0.9s var(--ease-out);
 }
 [data-theme='light'] [data-phase='open'] .map-layers {
-  filter: blur(3px) saturate(0.75);
+  filter: blur(2.5px);
 }
+.map-sheet,
+.map-detail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  opacity: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.map-detail {
+  width: 100%;
+  height: 100%;
+}
+.map-sheet[data-ready],
+.map-detail[data-ready] {
+  opacity: 1;
+  transition: opacity 0.5s ease;
+}
+.map-detail[data-stale] {
+  opacity: 0;
+  transition: none;
+}
+/* The map keeps its own colours at night; the lights are only turned down. */
+.map-veil {
+  position: absolute;
+  inset: 0;
+  background: #06080c;
+  opacity: 0.17;
+  transition: opacity 2s ease;
+}
+[data-theme='light'] .map-veil {
+  opacity: 0;
+}
+
+/* Lettering */
+.map-labels {
+  position: absolute;
+  inset: 0;
+  --letter: #eceae3;
+  --halo: rgb(24 27 29 / 0.72);
+}
+.map-labels > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.map-labels > [data-shown] {
+  opacity: 1;
+  /* Its own layer: redrawing every name on each frame halves the frame rate. */
+  will-change: transform;
+}
+.map-labels b {
+  position: absolute;
+  translate: -50% -50%;
+  color: var(--letter);
+  font-size: 0.8125rem;
+  font-weight: 560;
+  letter-spacing: 0.005em;
+  line-height: 1.15;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px var(--halo),
+    0 0 3px var(--halo),
+    0 1px 2px var(--halo);
+}
+.map-labels [data-kind='city'] b {
+  font-size: 0.9375rem;
+  font-weight: 620;
+}
+.map-labels :is([data-kind='water'], [data-kind='terrain']) b {
+  font-family: var(--font-display);
+  font-style: normal;
+  font-weight: 420;
+  letter-spacing: 0.03em;
+  text-shadow: none;
+}
+.map-labels [data-kind='water'] b {
+  color: #c9d4da;
+  font-size: 1.0625rem;
+}
+.map-labels [data-kind='terrain'] b {
+  color: #e4e3d2;
+  font-size: 0.9375rem;
+  text-shadow: 0 0 4px rgb(40 44 30 / 0.7);
+}
+.map-labels [data-kind='shield'] b {
+  min-width: 1.55rem;
+  padding: 0.16rem 0.3rem 0.12rem;
+  border: 1px solid rgb(236 234 227 / 0.55);
+  border-radius: 4px;
+  background: #25292c;
+  font-size: 0.6875rem;
+  text-align: center;
+  text-shadow: none;
+}
+
+/* Route, markers and player: constant size on screen */
 .route {
   position: absolute;
   inset: 0;
@@ -153,25 +173,22 @@
   stroke-linejoin: round;
 }
 .route__casing {
-  stroke: #2a0b2b;
-  opacity: 0.75;
+  stroke: #15181b;
 }
 .route__line {
-  stroke: var(--go);
-}
-.route__shine {
-  stroke: #ffe3ec;
+  stroke: #e6bb80;
 }
 
 .marker {
+  --badge: #151a20;
+  --glyph: #f0ece2;
   position: absolute;
   z-index: 2;
-  /* Offset so the pin's tip, not its corner, sits on the location. */
-  top: -51px;
+  /* Offset so the foot of the pin, not its corner, sits on the location. */
+  top: -48px;
   left: -22px;
   width: 44px;
-  height: 54px;
-  color: #1a0a24;
+  height: 50px;
 }
 .marker:focus-visible {
   outline: none;
@@ -180,55 +197,75 @@
   position: absolute;
   inset: 0;
   display: block;
-  transform-origin: 50% 100%;
-  transition: scale 0.35s var(--ease-out);
+  transform-origin: 50% 96%;
+  transition:
+    scale 0.35s var(--ease-out),
+    translate 0.35s var(--ease-out);
 }
-.marker__pin svg:first-child {
+/* Pointer */
+.marker__pin::before {
+  content: '';
   position: absolute;
-  inset: 0;
-  fill: var(--pin, #ffc873);
-  stroke: #1c1440;
-  stroke-width: 3;
-  transition: fill 0.25s;
+  top: 33px;
+  left: 16px;
+  width: 12px;
+  height: 14px;
+  background: rgb(240 236 226 / 0.9);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 .marker__glyph {
   position: absolute;
-  top: 9px;
-  left: 11px;
-  font-size: 22px;
+  top: 2px;
+  left: 5px;
+  width: 34px;
+  height: 34px;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--badge);
+  box-shadow:
+    0 0 0 1.5px rgb(240 236 226 / 0.85),
+    0 3px 8px rgb(0 0 0 / 0.4);
+  color: var(--glyph);
+  transition:
+    background-color var(--quick),
+    color var(--quick);
 }
 .marker__label {
   position: absolute;
-  bottom: 60px;
+  bottom: 56px;
   left: 50%;
-  padding: 0.42rem 0.8rem 0.35rem;
-  border-radius: 8px;
-  background: #1c1440;
-  color: #fff;
-  font-size: 1rem;
-  font-weight: 700;
+  padding: 0.4rem 0.7rem;
+  border-radius: var(--radius-s);
+  background: #151a20;
+  color: #f4f1ea;
+  font-size: 0.9375rem;
+  font-weight: 560;
   line-height: 1.2;
   white-space: nowrap;
   opacity: 0;
-  translate: -50% 6px;
+  translate: -50% 5px;
   transition:
     opacity 0.18s,
     translate 0.3s var(--ease-out);
   pointer-events: none;
 }
 .marker[data-side='left'] .marker__label {
-  bottom: 18px;
-  translate: calc(-100% - 28px) 0;
+  bottom: 17px;
+  translate: calc(-100% - 26px) 0;
 }
 .marker[data-side='right'] .marker__label {
-  bottom: 18px;
-  translate: 28px 0;
+  bottom: 17px;
+  translate: 26px 0;
 }
 .marker:is(:hover, :focus-visible, [data-highlighted], [data-state='target']) {
   z-index: 4;
 }
 .marker:is(:hover, :focus-visible, [data-highlighted]) .marker__pin {
-  scale: 1.18;
+  scale: 1.1;
+}
+.marker:is(:hover, :focus-visible, [data-highlighted]) {
+  --badge: #f0ece2;
+  --glyph: #151a20;
 }
 .marker:is(:hover, :focus-visible, [data-highlighted], [data-state='target']) .marker__label {
   opacity: 1;
@@ -237,33 +274,31 @@
   .marker__label {
   translate: -50% 0;
 }
-.marker:focus-visible .marker__pin svg:first-child {
-  stroke: var(--focus);
-  stroke-width: 5;
+.marker:focus-visible .marker__glyph {
+  outline: 2px solid #f0ece2;
+  outline-offset: 4px;
 }
 .marker[data-state='target'] {
-  --pin: var(--go);
-}
-.marker[data-state='here'] {
-  --pin: #b9f0d8;
+  --badge: #e6bb80;
+  --glyph: #1a1309;
 }
 /* Make room for the visitor, who is standing right there. */
 .marker[data-state='here'] .marker__pin,
 [data-phase='open'] .marker[data-state='target'] .marker__pin {
-  translate: 0 -22px;
+  translate: 0 -18px;
 }
 .marker[data-state='here'] .marker__label,
 [data-phase='open'] .marker[data-state='target'] .marker__label {
-  margin-bottom: 22px;
+  margin-bottom: 18px;
 }
-/* Off-screen places wait at the edge as smaller, round-looking pins. */
+/* Off-screen places wait at the edge without a pointer: they are not there yet. */
 .marker[data-outside] .marker__pin {
-  translate: 0 22px;
-  scale: 0.66;
+  translate: 0 28px;
+  scale: 0.8;
   transform-origin: 50% 40%;
 }
-.marker[data-outside]:is(:hover, :focus-visible, [data-highlighted]) .marker__pin {
-  scale: 0.84;
+.marker[data-outside] .marker__pin::before {
+  opacity: 0;
 }
 [data-phase='plotting'] .marker[data-outside],
 [data-phase='driving'] .marker[data-outside],
@@ -284,23 +319,23 @@
 }
 .player svg {
   position: absolute;
-  top: -20px;
-  left: -20px;
-  width: 40px;
+  top: -18px;
+  left: -18px;
+  width: 36px;
   fill: #fff;
-  stroke: #1c1440;
-  stroke-width: 3.4;
+  stroke: #15181b;
+  stroke-width: 2.6;
   stroke-linejoin: round;
 }
 .player i {
   position: absolute;
-  top: -30px;
-  left: -30px;
-  width: 60px;
-  height: 60px;
+  top: -26px;
+  left: -26px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  background: rgb(255 92 147 / 0.5);
-  animation: locate 2.6s var(--ease-out) infinite;
+  background: rgb(255 255 255 / 0.4);
+  animation: locate 3s var(--ease-out) infinite;
 }
 @keyframes locate {
   from {
@@ -308,7 +343,7 @@
     opacity: 1;
   }
   to {
-    transform: scale(1.25);
+    transform: scale(1.15);
     opacity: 0;
   }
 }
@@ -317,47 +352,110 @@
   opacity: 0;
 }
 
-/* Heads-up elements */
-.work__header {
+/* Panel: the title and the map's legend in one place */
+.work__panel {
   position: absolute;
-  z-index: 5;
-  top: 2.4rem;
-  left: 2.6rem;
   z-index: 7;
-  pointer-events: none;
-  /* Same halo as the map lettering, so it reads over any terrain. */
-  -webkit-text-stroke: 7px var(--label-halo);
-  paint-order: stroke fill;
+  top: 2.1rem;
+  left: 2.1rem;
+  width: 17.5rem;
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--ground-raised) 93%, transparent);
+  box-shadow: 0 0 0 1px var(--line);
+  transition:
+    opacity 0.35s ease,
+    background-color var(--retint);
+}
+.work__panel[data-phase='open'] {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.35s ease,
+    visibility 0s 0.35s;
 }
 .work__header {
-  transition: opacity 0.4s;
-}
-.work__header[data-hidden] {
-  opacity: 0;
-}
-.work__header button {
-  pointer-events: auto;
+  padding: 1.15rem 1.25rem 1rem;
 }
 .work__header h2 {
   font-family: var(--font-display);
-  font-stretch: 122%;
-  font-weight: 820;
-  font-size: 2.5rem;
-  line-height: 1;
+  font-size: 1.75rem;
+  font-weight: 420;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
 }
 .work__header p {
-  margin-top: 0.4rem;
-  font-weight: 600;
+  margin-top: 0.3rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.work__header button {
+  font-size: 0.9375rem;
+}
+.work__places {
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  transition: opacity 0.3s ease;
+}
+/* While travelling only the status line stays. */
+.work__panel:is([data-phase='plotting'], [data-phase='driving'], [data-phase='arriving']) .work__places {
+  display: none;
+}
+.destinations {
+  padding: 0.4rem;
+}
+.destinations button {
+  display: grid;
+  grid-template-columns: 1.25rem 1fr auto;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 2.6rem;
+  padding: 0 0.8rem;
+  border-radius: var(--radius-s);
+  font-size: 0.9688rem;
+  font-weight: 520;
+  line-height: 1.2;
+  text-align: left;
+  transition: background-color var(--quick);
+}
+.destinations button svg {
+  color: var(--ink-soft);
+  font-size: 1.15rem;
+}
+.destinations small {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.destinations button:hover:not([aria-disabled]) {
+  background: var(--surface-hover);
+}
+.destinations button:focus-visible {
+  outline-offset: -2px;
+}
+.destinations [aria-current] svg {
+  color: var(--accent);
+}
+.destinations [aria-disabled] {
+  cursor: default;
 }
 
+/* Controls */
 .map-controls {
   position: absolute;
   z-index: 5;
-  right: 1.25rem;
-  bottom: 1.25rem;
+  right: 1.1rem;
+  bottom: 1.1rem;
   display: grid;
-  gap: 0.6rem;
-  transition: opacity 0.3s;
+  overflow: hidden;
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--ground-raised) 93%, transparent);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--ink);
+  transition:
+    opacity 0.3s,
+    background-color var(--retint);
 }
 [data-phase='open'] .map-controls {
   opacity: 0;
@@ -365,208 +463,194 @@
 .map-controls button {
   display: grid;
   place-items: center;
-  width: 2.9rem;
-  height: 2.9rem;
-  border: 2px solid var(--panel-line);
-  border-radius: 12px;
-  background: var(--panel);
-  color: var(--ink);
-  font-size: 1.3rem;
-  transition:
-    background-color 0.2s,
-    color 0.2s;
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: 1.15rem;
+  transition: background-color var(--quick);
 }
 .map-controls button:hover {
-  background: var(--ink);
-  color: var(--panel);
+  background: var(--surface-hover);
 }
-.map-controls button:active svg {
-  scale: 0.88;
+.map-controls button:focus-visible {
+  outline-offset: -3px;
+}
+.map-controls > button {
+  border-top: 1px solid var(--line);
 }
 .map-controls__zoom {
   display: grid;
-  border: 2px solid var(--panel-line);
-  border-radius: 12px;
-  background: var(--panel);
-}
-.map-controls__zoom button {
-  width: calc(2.9rem - 4px);
-  height: 2.7rem;
-  border: 0;
-  background: none;
 }
 .zoom-level {
   position: relative;
   display: grid;
   justify-items: center;
   align-content: end;
-  height: 6.6rem;
+  height: 5.6rem;
 }
 .zoom-level::before {
   content: '';
   position: absolute;
-  top: 0.35rem;
-  width: 4px;
-  height: 4rem;
-  border-radius: 2px;
-  background: var(--panel-line);
+  top: 0.2rem;
+  width: 1px;
+  height: 3.8rem;
+  background: var(--line-strong);
 }
 .zoom-level i {
   position: absolute;
-  top: 0.35rem;
-  width: 1.2rem;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--go);
-  transform: translateY(calc((1 - var(--level, 0)) * (4rem - 6px)));
+  top: 0.2rem;
+  width: 0.9rem;
+  height: 2px;
+  background: var(--accent);
+  transform: translateY(calc((1 - var(--level, 0)) * (3.8rem - 2px)));
 }
 .zoom-level__value {
-  padding-bottom: 0.4rem;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  padding-bottom: 0.25rem;
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   line-height: 1;
 }
-
-.work__map {
+/* OpenStreetMap's licence asks for visible credit. */
+.map-credit {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
+  z-index: 4;
+  right: 4.6rem;
+  bottom: 0.7rem;
+  color: #e4e2da;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  text-shadow: 0 0 3px rgb(20 24 27 / 0.9);
 }
-.work__places {
-  position: absolute;
-  z-index: 5;
-  bottom: 2.25rem;
-  left: 2.25rem;
-  max-width: calc(100% - 14rem);
-}
-.destinations {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-.destinations button {
-  min-height: 2.75rem;
-  padding: 0.45rem 0.95rem 0.35rem;
-  border: 2px solid var(--panel-line);
-  border-radius: 10px;
-  background: var(--panel);
-  color: var(--ink);
-  font-size: 0.9688rem;
-  font-weight: 650;
-  line-height: 1.2;
-  transition:
-    background-color 0.2s,
-    color 0.2s;
-}
-.destinations button:hover:not([aria-disabled]) {
-  background: var(--ink);
-  color: var(--panel);
-}
-.destinations [aria-current] {
-  border-color: #6cc9a4;
-}
-.destinations [aria-disabled] {
-  cursor: default;
-}
-/* Scrolling rows would clip an outer ring. */
-.destinations button:focus-visible {
-  outline-offset: -4px;
-}
-[data-phase='open'] ~ .work__places {
-  opacity: 0;
-  transition: opacity 0.3s;
+.map-credit a:hover {
+  text-decoration: underline;
 }
 
 @media (max-width: 899px) and (min-height: 501px) {
   /* Bars above and below the map give the thumb somewhere to scroll the page. */
   .work {
     grid-template-rows: auto 1fr auto;
-    gap: 0.75rem;
     height: 100svh;
-    padding: 1rem 0 calc(4.6rem + env(safe-area-inset-bottom));
+    padding: 1rem 0 calc(4.4rem + env(safe-area-inset-bottom));
+  }
+  .work__panel {
+    display: contents;
   }
   .work__header {
-    position: static;
-    padding-inline: 1.25rem;
-    min-height: 4.6rem;
-    -webkit-text-stroke: 0;
-  }
-  .work__header h2 {
-    font-size: 2rem;
-  }
-  .work__header p {
-    margin-top: 0.15rem;
+    position: relative;
+    order: -1;
+    min-height: 4.9rem;
+    padding: 0.1rem 1.5rem 0.9rem;
   }
   .work__header button {
     position: absolute;
-    top: 1rem;
-    right: 1.25rem;
-    font-size: 1rem;
+    top: 0.1rem;
+    right: 1.5rem;
   }
-  .work__frame {
+  .work__frame,
+  .map-stage {
     border-radius: 0;
   }
-  .work__frame::after {
-    border-inline: 0;
-  }
-  .work__places {
-    position: static;
-    max-width: none;
+  .work__panel .work__places,
+  .work__panel:is([data-phase='plotting'], [data-phase='driving'], [data-phase='arriving']) .work__places {
+    display: block;
     overflow-x: auto;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
     scrollbar-width: none;
   }
   .destinations {
-    flex-wrap: nowrap;
+    display: flex;
     width: max-content;
-    padding-inline: 1.25rem;
+    padding: 0.35rem 0.9rem;
   }
-  .map-controls {
-    right: 0.75rem;
-    bottom: 0.75rem;
-    grid-auto-flow: column;
-    gap: 0.45rem;
+  .destinations button {
+    grid-template-columns: auto auto;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding-inline: 0.7rem;
   }
-  .map-controls__zoom {
-    grid-auto-flow: column;
-    direction: rtl;
-  }
-  .work__header[data-hidden] {
-    opacity: 1;
-  }
+  .destinations small,
   .zoom-level {
     display: none;
+  }
+  /* The sea is the one corner without places. */
+  .map-controls {
+    right: auto;
+    left: 0.75rem;
+    bottom: 0.75rem;
+  }
+  .map-credit {
+    right: 0.75rem;
+  }
+  /* The card right below already says the name. */
+  [data-phase='open'] .marker[data-state='target'] .marker__label {
+    opacity: 0;
   }
 }
 
-/* Phones on their side: controls down the free right edge, places in one row. */
+/* Phones on their side: controls down the right edge, places in one row. */
 @media (max-height: 500px) {
   .work {
     min-height: 0;
-    padding: 0.5rem 6rem 0.5rem 0.5rem;
+    padding: 0.5rem var(--rail) 0.5rem 0.5rem;
+  }
+  .work__panel {
+    top: 1.1rem;
+    left: 1.1rem;
+    right: calc(var(--rail) + 0.6rem);
+    bottom: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: start;
+    width: auto;
+    background: none;
+    box-shadow: none;
+    pointer-events: none;
+  }
+  .work__header,
+  .work__places {
+    border: 0;
+    border-radius: var(--radius-m);
+    background: color-mix(in srgb, var(--ground-raised) 93%, transparent);
+    pointer-events: auto;
+  }
+  .work__header {
+    padding: 0.6rem 0.95rem;
   }
   .work__header h2 {
-    font-size: 1.9rem;
+    font-size: 1.3rem;
   }
-  .map-controls {
-    top: 0.75rem;
-    right: 0.75rem;
-    bottom: auto;
-    gap: 0.45rem;
-  }
-  .zoom-level {
-    display: none;
+  .work__header p {
+    margin-top: 0.1rem;
+    font-size: 0.875rem;
   }
   .work__places {
-    right: 6.75rem;
-    bottom: 1.25rem;
-    left: 1.25rem;
-    max-width: none;
+    max-width: calc(100% - 4rem);
     overflow-x: auto;
     scrollbar-width: none;
   }
   .destinations {
-    flex-wrap: nowrap;
+    display: flex;
     width: max-content;
+    padding: 0.2rem;
+  }
+  .destinations button {
+    grid-template-columns: auto auto;
+    gap: 0.5rem;
+  }
+  .destinations small,
+  .zoom-level,
+  .map-credit span {
+    display: none;
+  }
+  .map-controls {
+    right: 0.6rem;
+    bottom: 0.6rem;
+  }
+  .map-credit {
+    top: 0.5rem;
+    bottom: auto;
+    right: 0.75rem;
   }
 }

@@ -30,7 +30,7 @@ export const easeOut = (t: number) => 1 - (1 - t) ** 4
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
-const MAX_ZOOM = 2.2
+const MAX_ZOOM = 3.4
 const ZOOM_SMOOTHING = 0.012
 const GLIDE_FRICTION = 0.0042
 
@@ -40,7 +40,7 @@ const GLIDE_FRICTION = 0.0042
  * renders while the map is moving. The frame loop only runs during motion.
  */
 export class MapCamera {
-  view: View = { x: 1600, y: 1080, k: 0.45 }
+  view: View = { x: 1600, y: 1500, k: 0.45 }
   viewport: Viewport = { width: 1, height: 1 }
   minZoom = 0.2
   readonly maxZoom = MAX_ZOOM
@@ -65,7 +65,7 @@ export class MapCamera {
     const first = this.viewport.width === 1
     const wasOverview = first || Math.abs(this.view.k - this.minZoom) < 0.001
     this.viewport = viewport
-    this.minZoom = this.fit(this.content, 0).k
+    this.minZoom = this.overview().k
     this.set(wasOverview ? this.overview() : this.view)
   }
 
@@ -81,8 +81,11 @@ export class MapCamera {
     return { x: (bounds.minX + bounds.maxX) / 2, y: (bounds.minY + bounds.maxY) / 2, k }
   }
 
+  /** Everything of interest, but never so far out that the sheet's edge shows. */
   overview(): View {
-    return this.fit(this.content, 0)
+    const view = this.fit(this.content, 0)
+    const cover = Math.max(this.viewport.width / this.world.width, this.viewport.height / this.world.height)
+    return { ...view, k: Math.max(view.k, cover) }
   }
 
   set(view: View) {
@@ -206,19 +209,17 @@ export class MapCamera {
     this.set({ k, x: worldX - offsetX / k, y: worldY - offsetY / k })
   }
 
-  /** Keeps the city on screen. When the sheet is smaller than the view, centre it. */
+  /** Keeps the sheet on screen. When the sheet is smaller than the view, centre it. */
   #constrain({ x, y, k }: View): View {
     const zoom = clamp(k, this.minZoom, this.maxZoom)
-    const axis = (value: number, size: number, screen: number, middle: number) => {
+    const axis = (value: number, size: number, screen: number) => {
       const half = screen / zoom / 2
-      return half * 2 >= size ? middle : clamp(value, half, size - half)
+      return half * 2 >= size ? size / 2 : clamp(value, half, size - half)
     }
-    const middleX = (this.content.minX + this.content.maxX) / 2
-    const middleY = (this.content.minY + this.content.maxY) / 2
     return {
       k: zoom,
-      x: axis(x, this.world.width, this.viewport.width, middleX),
-      y: axis(y, this.world.height, this.viewport.height, middleY),
+      x: axis(x, this.world.width, this.viewport.width),
+      y: axis(y, this.world.height, this.viewport.height),
     }
   }
 }

@@ -1,4 +1,5 @@
 import { projects, type Project } from '@/content/projects'
+import { ProjectGlyph } from './ProjectGlyph'
 
 interface DestinationListProps {
   currentId: string | null
@@ -25,7 +26,9 @@ export function DestinationList({ currentId, disabled, onSelect, onHighlight }: 
             onFocus={() => onHighlight(project.id)}
             onBlur={() => onHighlight(null)}
           >
-            {project.name}
+            <ProjectGlyph name={project.glyph} />
+            <span>{project.name}</span>
+            <small aria-hidden>{project.district}</small>
           </button>
         </li>
       ))}

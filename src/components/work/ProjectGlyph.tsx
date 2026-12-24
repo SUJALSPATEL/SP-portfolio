@@ -31,7 +31,7 @@ export function ProjectGlyph({ name, className }: { name: GlyphName; className?:
       className={className}
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.3"
+      strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden

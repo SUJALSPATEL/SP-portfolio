@@ -43,38 +43,3 @@
 .text-link:hover {
   text-decoration-color: currentColor;
 }
-
-/* Buttons borrow the inset border of a road sign. */
-.sign-button {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6em;
-  min-height: 3.4rem;
-  padding: 0.7rem 1.6rem 0.7rem 1.25rem;
-  border-radius: 12px;
-  background: var(--go);
-  color: var(--on-go);
-  font-size: 1.125rem;
-  font-weight: 750;
-  line-height: 1.1;
-  transition: background-color 0.2s;
-}
-.sign-button::after {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border: 1.5px solid currentColor;
-  border-radius: 9px;
-  opacity: 0.55;
-  transition: inset 0.35s var(--ease-out);
-}
-.sign-button:hover {
-  background: var(--go-strong);
-}
-.sign-button:hover::after {
-  inset: 6px;
-}
-.sign-button:active::after {
-  inset: 3px;
-}

@@ -2,8 +2,8 @@
  * Project content. Every statement here was checked against the public
  * repositories (README and source). Keep it that way: no invented metrics.
  *
- * `nodeId` ties a project to a junction in `src/map/roads.ts`. Move a project
- * by pointing it at a different junction.
+ * `nodeId` ties a project to a place on the road network. Places are listed in
+ * `scripts/world/build_map.py`; re-run it after adding or moving one.
  */
 export type ProjectGlyph =
   | 'compress'
@@ -17,7 +17,7 @@ export type ProjectGlyph =
 export interface Project {
   id: string
   name: string
-  /** Fictional neighbourhood the project sits in. */
+  /** Part of Los Angeles its marker stands in. */
   district: string
   glyph: ProjectGlyph
   nodeId: string
@@ -39,7 +39,7 @@ export const projects: readonly Project[] = [
   {
     id: 'skimroom',
     name: 'Skimroom',
-    district: 'The Narrows',
+    district: 'Pasadena',
     glyph: 'compress',
     nodeId: 'skimroom',
     summary:
@@ -60,7 +60,7 @@ export const projects: readonly Project[] = [
   {
     id: 'shade',
     name: 'Shade',
-    district: 'Papermill',
+    district: 'Downtown',
     glyph: 'document',
     nodeId: 'shade',
     summary:
@@ -81,7 +81,7 @@ export const projects: readonly Project[] = [
   {
     id: 'claribb',
     name: 'Claribb',
-    district: 'Observatory Hill',
+    district: 'Los Feliz',
     glyph: 'memory',
     nodeId: 'claribb',
     summary:
@@ -102,7 +102,7 @@ export const projects: readonly Project[] = [
   {
     id: 'openbooklm',
     name: 'OpenbookLM',
-    district: 'Folio Quarter',
+    district: 'Westwood',
     glyph: 'book',
     nodeId: 'openbooklm',
     summary:
@@ -123,7 +123,7 @@ export const projects: readonly Project[] = [
   {
     id: 'lumen-ex',
     name: 'Lumen-ex',
-    district: 'Cipher Point',
+    district: 'Long Beach',
     glyph: 'shield',
     nodeId: 'lumen-ex',
     summary:
@@ -143,7 +143,7 @@ export const projects: readonly Project[] = [
   {
     id: 'shell-java',
     name: 'Shell-Java',
-    district: 'Pipeworks',
+    district: 'Torrance',
     glyph: 'prompt',
     nodeId: 'shell-java',
     summary: 'A Unix-style shell written from scratch in Java for the CodeCrafters shell challenge.',
@@ -162,7 +162,7 @@ export const projects: readonly Project[] = [
   {
     id: 'sarvam-ai',
     name: 'Sarvam-AI',
-    district: 'Twin Piers',
+    district: 'Santa Monica',
     glyph: 'diff',
     nodeId: 'sarvam-ai',
     summary:

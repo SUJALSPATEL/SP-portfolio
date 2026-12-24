@@ -4,7 +4,7 @@
   inset: 1.25rem 1.25rem 1.25rem auto;
   display: grid;
   align-items: center;
-  width: min(47rem, 63%);
+  width: min(45rem, 62%);
   pointer-events: none;
 }
 .place-card__sheet {
@@ -12,13 +12,14 @@
   max-height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 2.1rem 2.4rem 2.2rem;
-  border: 2px solid var(--panel-line);
-  border-radius: 18px;
-  background: var(--panel);
-  box-shadow: 0 28px 60px -18px rgb(3 7 28 / 0.65);
+  padding: 2.2rem 2.5rem 2.3rem;
+  border-radius: var(--radius-l);
+  background: var(--ground-raised);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 24px 48px -20px rgb(0 0 0 / 0.55);
   color: var(--ink);
-  scrollbar-color: var(--panel-line) transparent;
+  scrollbar-color: var(--line-strong) transparent;
   scrollbar-width: thin;
   pointer-events: auto;
 }
@@ -31,80 +32,85 @@
   z-index: 3;
   top: -0.9rem;
   float: right;
-  margin: -0.4rem -0.8rem 0 1rem;
   display: flex;
   align-items: center;
   gap: 0.4rem;
   min-height: 2.75rem;
-  padding-inline: 0.7rem;
-  border-radius: 10px;
-  background: var(--panel);
-  font-size: 0.9688rem;
-  font-weight: 650;
+  margin: -0.5rem -0.9rem 0 1rem;
+  padding-inline: 0.75rem;
+  border-radius: var(--radius-s);
+  background: var(--ground-raised);
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  transition:
+    background-color var(--quick),
+    color var(--quick);
 }
 .place-card__close svg {
-  font-size: 1.2rem;
+  font-size: 1.05rem;
 }
 .place-card__close:hover {
-  background: color-mix(in oklab, var(--panel-line) 45%, var(--panel));
+  background: var(--surface-hover);
+  color: var(--ink);
 }
 
 .place-card__head {
   display: flex;
   align-items: center;
-  gap: 1.1rem;
+  gap: 1rem;
 }
 .place-card__glyph {
   display: grid;
   flex: none;
   place-items: center;
-  width: 4rem;
-  height: 4rem;
-  border-radius: 14px;
-  background: var(--go);
-  box-shadow: inset 0 0 0 4px var(--go), inset 0 0 0 5.5px rgb(26 10 36 / 0.55);
-  color: var(--on-go);
-  font-size: 1.9rem;
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 50%;
+  background: #e6bb80;
+  color: #1a1309;
+  font-size: 1.4rem;
 }
 .place-card h3 {
   font-family: var(--font-display);
-  font-size: clamp(1.7rem, 2.7vw, 2.35rem);
-  font-stretch: 116%;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  line-height: 1.05;
+  font-size: clamp(1.75rem, 2.4vw, 2.15rem);
+  font-weight: 420;
+  letter-spacing: -0.018em;
+  line-height: 1.1;
 }
 .place-card__head p {
-  margin-top: 0.3rem;
+  margin-top: 0.2rem;
   color: var(--ink-soft);
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: 0.9375rem;
+  line-height: 1.4;
 }
 .place-card__status::before {
   content: '·';
   margin-inline: 0.45em;
 }
 .place-card__summary {
-  max-width: 38rem;
-  margin-top: 1.3rem;
+  max-width: 37rem;
+  margin-top: 1.35rem;
   font-size: 1.1875rem;
   line-height: 1.5;
   text-wrap: pretty;
 }
 
-/* The system drawn as a route: same line, same end pin as the map. */
+/* The system drawn as a route: the same line that led here. */
 .pipeline {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-  margin-block: 1.7rem 1.8rem;
+  margin-block: 1.7rem;
+  padding-block: 1.4rem 1.2rem;
+  border-block: 1px solid var(--line);
 }
 .pipeline li {
   position: relative;
-  padding: 1.7rem 0.4rem 0;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  line-height: 1.25;
+  padding: 1.35rem 0.4rem 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
   text-align: center;
   text-wrap: balance;
 }
@@ -113,25 +119,24 @@
   position: absolute;
   z-index: 1;
   top: 0;
-  left: calc(50% - 9px);
-  width: 18px;
-  height: 18px;
-  border: 4px solid var(--go);
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--accent);
   border-radius: 50%;
-  background: var(--panel);
+  background: var(--ground-raised);
 }
 .pipeline li:last-child::before {
-  background: var(--go);
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--go) 35%, transparent);
+  background: var(--accent);
 }
 .pipeline li:not(:last-child)::after {
   content: '';
   position: absolute;
-  top: 6px;
+  top: 4px;
   left: 50%;
   width: 100%;
-  height: 6px;
-  background: var(--go);
+  height: 2px;
+  background: var(--accent);
   transform-origin: left;
   animation: lay-road 0.5s calc(0.45s + var(--i, 0) * 0.13s) var(--ease-out) backwards;
 }
@@ -156,41 +161,28 @@
 .place-card__columns {
   display: grid;
   grid-template-columns: 5fr 7fr;
-  gap: 2.2rem;
-  line-height: 1.5;
+  gap: 2.4rem;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  line-height: 1.55;
 }
 .place-card h4 {
   margin-bottom: 0.35rem;
-  color: var(--lamp);
-  font-size: 1.0625rem;
-  font-weight: 750;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
 }
 .place-card section p + h4 {
-  margin-top: 1.25rem;
-}
-.place-card__columns li {
-  padding-left: 1.15rem;
-  background: radial-gradient(circle at 4px 0.72em, var(--go) 3.4px, transparent 4px) no-repeat;
+  margin-top: 1.3rem;
 }
 .place-card__columns li + li {
-  margin-top: 0.6rem;
+  margin-top: 0.7rem;
 }
 .place-card__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.8rem;
-  margin-top: 1.8rem;
-}
-.sign-button--quiet {
-  background: transparent;
-  box-shadow: inset 0 0 0 2px var(--panel-line);
-  color: var(--ink);
-}
-.sign-button--quiet::after {
-  opacity: 0;
-}
-.sign-button--quiet:hover {
-  background: color-mix(in oklab, var(--panel-line) 45%, transparent);
+  gap: 0.75rem;
+  margin-top: 1.9rem;
 }
 
 @media (max-width: 899px) and (min-height: 501px) {
@@ -202,37 +194,31 @@
     padding-top: 7.4rem;
   }
   .place-card__sheet {
-    padding: 1.5rem 1.35rem 1.6rem;
-    border-width: 2px 0 0;
-    border-radius: 18px 18px 0 0;
+    padding: 1.4rem 1.5rem 1.7rem;
+    border-radius: var(--radius-l) var(--radius-l) 0 0;
   }
   .place-card__close {
-    float: none;
-    margin: -0.6rem -0.5rem 0.4rem auto;
-  }
-  .place-card__glyph {
-    width: 3.4rem;
-    height: 3.4rem;
-    font-size: 1.6rem;
+    margin: -0.4rem -0.75rem 0 0.5rem;
   }
   .pipeline {
     grid-auto-flow: row;
   }
   .pipeline li {
-    padding: 0 0 1rem 2rem;
+    padding: 0 0 0.9rem 1.6rem;
+    font-size: 0.9375rem;
     text-align: left;
   }
   .pipeline li:last-child {
     padding-bottom: 0;
   }
   .pipeline li::before {
-    top: 1px;
+    top: 5px;
     left: 0;
   }
   .pipeline li:not(:last-child)::after {
-    top: 8px;
-    left: 6px;
-    width: 6px;
+    top: 10px;
+    left: 4px;
+    width: 2px;
     height: 100%;
     transform-origin: top;
     animation-name: lay-road-down;
@@ -257,9 +243,9 @@
     padding: 1.2rem 1.4rem 1.3rem;
   }
   .place-card__glyph {
-    width: 3.2rem;
-    height: 3.2rem;
-    font-size: 1.5rem;
+    width: 2.7rem;
+    height: 2.7rem;
+    font-size: 1.2rem;
   }
   .pipeline li {
     padding-inline: 0.15rem;

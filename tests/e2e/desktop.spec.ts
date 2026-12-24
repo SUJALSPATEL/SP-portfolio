@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import network from '../../src/map/data/network.json' with { type: 'json' }
 
 const phase = (page: Page) => page.locator('.work__frame').getAttribute('data-phase')
 const map = (page: Page) => page.locator('.map-stage')
@@ -37,7 +38,7 @@ test('selecting a project drives there and opens its card', async ({ page }) => 
   await openWork(page)
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Skimroom, The Narrows' }).click()
+  await page.getByRole('button', { name: 'Skimroom, Pasadena' }).click()
   await expect.poll(() => phase(page)).toBe('driving')
   const before = await page.locator('.route__line').evaluate((el) => parseFloat(el.style.strokeDasharray))
   await page.waitForTimeout(700)
@@ -63,7 +64,7 @@ test('closing keeps the position and the next trip starts there', async ({ page 
   await page.getByRole('button', { name: 'Back to map' }).click()
 
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  const shade = page.getByRole('button', { name: 'Shade, Papermill (you are here)' })
+  const shade = page.getByRole('button', { name: 'Shade, Downtown (you are here)' })
   await expect(shade).toBeFocused()
 
   await expect(page.locator('.zoom-level__value')).toHaveText('1.0×')
@@ -93,37 +94,40 @@ test('the wheel zooms the map without scrolling, and scrolls outside it', async 
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(start + 100)
 })
 
-test('markers stay on their streets through zooming and panning', async ({ page }) => {
+test('markers, sheet and close-up stay aligned through zooming and panning', async ({ page }) => {
   await openWork(page)
+  await expect(page.locator('.map-sheet[data-ready]')).toHaveCount(1)
   await map(page).focus()
   await page.keyboard.press('+')
   await page.keyboard.press('+')
   await page.keyboard.press('ArrowRight')
-  await page.waitForTimeout(900)
-  const drift = await page.evaluate(() => {
-    // The player starts exactly on the Midtown roundabout, drawn at 1600,1080.
-    const art = document.querySelector<SVGGElement>('.map-detail > g')!
-    const point = new DOMPoint(1600, 1080).matrixTransform(art.getScreenCTM()!)
+  await page.waitForTimeout(1200)
+  const { drift, detail } = await page.evaluate((START) => {
+    // The visitor starts in Culver City, at START on the 4000 unit wide sheet.
+    const sheet = document.querySelector('.map-sheet')!.getBoundingClientRect()
+    const unit = sheet.width / 4000
     const player = document.querySelector('.player')!.getBoundingClientRect()
-    return Math.hypot(point.x - player.x, point.y - player.y)
-  })
+    const close = document.querySelector('.map-detail')!.getBoundingClientRect()
+    const frame = document.querySelector('.map-stage')!.getBoundingClientRect()
+    return {
+      drift: Math.hypot(sheet.x + START[0] * unit - player.x, sheet.y + START[1] * unit - player.y),
+      detail: Math.hypot(close.x - frame.x, close.y - frame.y) + Math.abs(close.width - frame.width),
+    }
+  }, network.places.start)
   expect(drift).toBeLessThan(1)
+  expect(detail).toBeLessThan(1)
   await page.keyboard.press('0')
   await expect(page.locator('.zoom-level__value')).toHaveText('1.0×')
 })
 
-test('a theme chosen elsewhere is on the map when it comes into view', async ({ page }) => {
-  await page.getByRole('button', { name: 'Bring the day' }).click()
+test('the arrival pin stays visible beside the open card', async ({ page }) => {
   await openWork(page)
-  // Settled means the live artwork is showing over exactly one bitmap.
-  await expect(page.locator('.map-detail:not([data-stale])')).toHaveCount(1)
-  await expect
-    .poll(() =>
-      page.locator('.map-bitmap').evaluateAll(
-        (all) => all.filter((canvas) => (canvas as HTMLCanvasElement).width > 0).length,
-      ),
-    )
-    .toBe(1)
+  await page.getByRole('button', { name: 'Claribb', exact: true }).click()
+  const card = page.getByRole('dialog', { name: 'Claribb' })
+  await expect(card).toBeVisible({ timeout: 9000 })
+  await expect(page.locator('#marker-claribb')).not.toHaveAttribute('data-outside')
+  const pin = (await page.locator('#marker-claribb').boundingBox())!
+  expect(pin.x + pin.width).toBeLessThan((await card.boundingBox())!.x)
 })
 
 test('contact links point at the configured profiles', async ({ page }) => {
@@ -137,6 +141,6 @@ test('contact links point at the configured profiles', async ({ page }) => {
 test('reduced motion skips the drive but still arrives', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/#work')
-  await page.getByRole('button', { name: 'Lumen-ex, Cipher Point' }).click()
+  await page.getByRole('button', { name: 'Lumen-ex, Long Beach' }).click()
   await expect(page.getByRole('dialog', { name: 'Lumen-ex' })).toBeVisible({ timeout: 2500 })
 })

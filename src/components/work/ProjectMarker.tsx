@@ -2,10 +2,11 @@ import { memo, useEffect, useRef } from 'react'
 import type { Project } from '@/content/projects'
 import type { MapCamera } from '@/map/camera'
 import { nodes, type NodeId } from '@/map/roads'
-import { isCompactLayout } from './layout'
+import { hasSidePanel } from './layout'
 import { ProjectGlyph } from './ProjectGlyph'
 
 const EDGE = 30
+const PANEL = 330
 
 export type MarkerState = 'idle' | 'target' | 'here'
 
@@ -32,25 +33,25 @@ export const ProjectMarker = memo(function ProjectMarker({
 }: ProjectMarkerProps) {
   const element = useRef<HTMLButtonElement>(null)
 
+  /** The list of projects is only in the way between trips. */
+  const besidePanel = !disabled && state !== 'target'
+
   useEffect(() => {
     const [x, y] = nodes[project.nodeId as NodeId]
     return camera.subscribe((_, { width, height }) => {
       const marker = element.current!
       const at = camera.toScreen(x, y)
-      const sx = Math.min(width - EDGE, Math.max(EDGE, at.x))
-      let sy = Math.min(height - EDGE, Math.max(EDGE, at.y))
-      const outside = Math.hypot(sx - at.x, sy - at.y) > EDGE
-      if (outside && !isCompactLayout()) {
-        // Waiting pins stay clear of the title and the list of projects.
-        if (sx < 340) sy = Math.max(sy, 150)
-        if (sx < 800) sy = Math.min(sy, height - 104)
-      }
+      // Waiting pins stay clear of the panel that lists the projects.
+      const left = besidePanel && hasSidePanel() ? PANEL : EDGE
+      const sx = Math.min(width - EDGE, Math.max(left, at.x))
+      const sy = Math.min(height - EDGE, Math.max(EDGE, at.y))
+      const outside = Math.hypot(sx - at.x, sy - at.y) > EDGE / 2
       marker.style.transform = `translate3d(${sx.toFixed(2)}px, ${sy.toFixed(2)}px, 0)`
       marker.toggleAttribute('data-outside', outside)
       // Keep the hover label inside the frame.
       marker.dataset.side = sx > width - 130 ? 'left' : sx < 130 ? 'right' : 'top'
     })
-  }, [camera, project.nodeId])
+  }, [camera, project.nodeId, besidePanel])
 
   return (
     <button
@@ -67,9 +68,6 @@ export const ProjectMarker = memo(function ProjectMarker({
       }}
     >
       <span className="marker__pin">
-        <svg viewBox="0 0 44 54" aria-hidden>
-          <path d="M22 2c11 0 19 8 19 18.500C41 34 27 41 22 52 17 41 3 34 3 20.500 3 10 11 2 22 2Z" />
-        </svg>
         <ProjectGlyph name={project.glyph} className="marker__glyph" />
       </span>
       <span className="marker__label" aria-hidden>

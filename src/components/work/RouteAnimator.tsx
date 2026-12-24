@@ -4,7 +4,7 @@ import { toPath, type MeasuredLine } from '@/map/geometry'
 import type { Journey } from '@/map/journey'
 
 /** Line widths in screen pixels, so the route reads the same at every zoom. */
-const WIDTHS = [15, 9, 2.6]
+const WIDTHS = [8, 4.5]
 
 /**
  * Draws the planned route on top of the streets. It grows out from the
@@ -52,7 +52,6 @@ export function RouteAnimator({ camera, journey }: { camera: MapCamera; journey:
       <g ref={group}>
         <path className="route__casing" />
         <path className="route__line" />
-        <path className="route__shine" />
       </g>
     </svg>
   )

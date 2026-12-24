@@ -89,13 +89,13 @@ function CardBody({ project, onClose }: { project: Project; onClose: () => void 
 
       <footer className="place-card__links">
         {project.demo && (
-          <a className="sign-button" href={project.demo} target="_blank" rel="noreferrer">
+          <a className="action" href={project.demo} target="_blank" rel="noreferrer">
             Open live demo
             <ArrowIcon />
           </a>
         )}
         <a
-          className={project.demo ? 'sign-button sign-button--quiet' : 'sign-button'}
+          className={project.demo ? 'action action--quiet' : 'action'}
           href={project.repo}
           target="_blank"
           rel="noreferrer"

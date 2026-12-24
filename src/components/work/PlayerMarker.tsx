@@ -26,7 +26,7 @@ export function PlayerMarker({ camera, journey }: { camera: MapCamera; journey: 
     <div ref={marker} className="player" aria-hidden>
       <i />
       <svg ref={arrow} viewBox="0 0 40 40">
-        <path d="M20 4 33 34 20 27.500 7 34Z" />
+        <path d="M20 5 31 33 20 27.500 9 33Z" />
       </svg>
     </div>
   )

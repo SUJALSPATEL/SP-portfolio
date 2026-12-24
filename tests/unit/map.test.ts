@@ -1,21 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { projects } from '@/content/projects'
 import { distance, headingAt, measure, pointAt } from '@/map/geometry'
-import { edges, findRoute, nodes, START_NODE, type NodeId } from '@/map/roads'
-import { getScenery } from '@/map/scenery'
+import { findRoute, nodes, START_NODE, type NodeId } from '@/map/roads'
+import { labels, project, WORLD } from '@/map/world'
 
 const places = [START_NODE, ...projects.map((project) => project.nodeId)]
 
 describe('road network', () => {
   it('puts every project on a real junction', () => {
     for (const { nodeId } of projects) expect(nodes).toHaveProperty(nodeId)
-  })
-
-  it('only uses junctions that exist', () => {
-    for (const { from, to } of edges) {
-      expect(nodes).toHaveProperty(from)
-      expect(nodes).toHaveProperty(to)
-    }
   })
 
   it('connects every place to every other with an unbroken road', () => {
@@ -25,8 +18,9 @@ describe('road network', () => {
         expect(route, `${from} to ${to}`).not.toBeNull()
         expect(route![0]).toEqual(nodes[from as NodeId])
         expect(distance(route![route!.length - 1]!, nodes[to as NodeId])).toBeLessThan(0.001)
+        // The longest straight stretch of freeway is well under 5 km.
         for (let i = 1; i < route!.length; i++) {
-          expect(distance(route![i - 1]!, route![i]!)).toBeLessThan(40)
+          expect(distance(route![i - 1]!, route![i]!)).toBeLessThan(200)
         }
       }
     }
@@ -53,9 +47,20 @@ describe('measured lines', () => {
   })
 })
 
-describe('scenery', () => {
-  it('generates clean path data', () => {
-    const text = JSON.stringify(getScenery())
-    expect(text).not.toMatch(/NaN|Infinity|undefined/)
+describe('map sheet', () => {
+  // Known landmarks tie the drawn sheet, the labels and the roads together.
+  it('places projects where they really are', () => {
+    const near = (id: NodeId, longitude: number, latitude: number) =>
+      expect(distance(nodes[id], project(longitude, latitude)), id).toBeLessThan(6)
+    near('sarvam-ai', -118.4955, 34.0125)
+    near('shade', -118.2505, 34.051)
+    near('lumen-ex', -118.189, 33.77)
+  })
+
+  it('keeps every label and route on the sheet', () => {
+    const onSheet = ([x, y]: readonly [number, number]) =>
+      x >= 0 && y >= 0 && x <= WORLD.width && y <= WORLD.height
+    for (const { at, text } of labels) expect(onSheet(at), text).toBe(true)
+    for (const to of places) expect(findRoute(START_NODE, to)!.every(onSheet), to).toBe(true)
   })
 })

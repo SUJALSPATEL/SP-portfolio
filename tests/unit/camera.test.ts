@@ -43,6 +43,18 @@ describe('map camera', () => {
     expect(camera.view.y).toBeCloseTo(200)
   })
 
+  it('shows no edge when the sheet exactly fills a wide, short window', () => {
+    // The places sit well to one side, as they do on the real map.
+    const world = { width: 4000, height: 3000 }
+    const camera = new MapCamera(world, { minX: 1000, minY: 200, maxX: 3000, maxY: 2400 })
+    for (const width of [788, 789, 801, 933]) {
+      camera.resize({ width, height: 374 })
+      camera.set(camera.overview())
+      expect(camera.toScreen(0, 0).x).toBeLessThan(0.01)
+      expect(camera.toScreen(world.width, 0).x).toBeGreaterThan(width - 0.01)
+    }
+  })
+
   it('keeps the overview when the window is resized', () => {
     const camera = createCamera()
     camera.resize({ width: 700, height: 500 })

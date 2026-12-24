@@ -1,57 +1,77 @@
-import { memo } from 'react'
-import { airfield, districts, parks, waterLabels } from '@/map/world'
+import { memo, useEffect, useRef } from 'react'
+import { projects } from '@/content/projects'
+import type { MapCamera } from '@/map/camera'
+import shields from '@/map/data/shields.json'
+import { nodes, type NodeId } from '@/map/roads'
+import { labels } from '@/map/world'
 
-const LOOP_SHIELDS = [
-  [1370, 628],
-  [2656, 1070],
-  [2090, 1370],
-  [980, 1472],
-  [580, 960],
-] as const
+const SHIELDS_FROM = 0.55
 
-/** Place names. Separate from the artwork so lettering stays sharp in motion. */
-export const MapLabels = memo(function MapLabels() {
+/** Screen space a project pin covers, relative to its place. */
+const pins = projects.map((project) => nodes[project.nodeId as NodeId])
+const PIN = { left: -24, right: 24, top: -50, bottom: 4 }
+
+interface Box {
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+const overlap = (a: Box, b: Box) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+
+/**
+ * Place names and route numbers, moved with the camera but never scaled. Names
+ * are listed by importance; one that would touch a pin, an earlier name or the
+ * edge of the view is left out until there is room.
+ */
+export const MapLabels = memo(function MapLabels({ camera }: { camera: MapCamera }) {
+  const container = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const elements = [...container.current!.children] as HTMLElement[]
+    const items = [
+      ...labels.map(({ at, from }) => ({ x: at[0], y: at[1], from })),
+      ...shields.map(([, x, y]) => ({ x: x as number, y: y as number, from: SHIELDS_FROM })),
+    ].map((item, index) => {
+      const text = elements[index]!.firstElementChild as HTMLElement
+      return { ...item, w: text.offsetWidth / 2 + 3, h: text.offsetHeight / 2 }
+    })
+    return camera.subscribe(({ k }, { width, height }) => {
+      const taken: Box[] = pins.map(([x, y]) => {
+        const at = camera.toScreen(x, y)
+        return { left: at.x + PIN.left, right: at.x + PIN.right, top: at.y + PIN.top, bottom: at.y + PIN.bottom }
+      })
+      items.forEach((item, index) => {
+        const at = camera.toScreen(item.x, item.y)
+        const box = { left: at.x - item.w, right: at.x + item.w, top: at.y - item.h, bottom: at.y + item.h }
+        const shown =
+          k >= item.from &&
+          box.left > 0 &&
+          box.right < width &&
+          box.top > 0 &&
+          box.bottom < height &&
+          !taken.some((other) => overlap(box, other))
+        if (shown) taken.push(box)
+        const element = elements[index]!
+        element.toggleAttribute('data-shown', shown)
+        if (shown) element.style.transform = `translate3d(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px, 0)`
+      })
+    })
+  }, [camera])
+
   return (
-    <>
-      {LOOP_SHIELDS.map(([x, y]) => (
-        <g key={x} className="shield" transform={`translate(${x} ${y})`}>
-          <rect x="-17" y="-13" width="34" height="26" rx="6" />
-          <text y="6.500">M1</text>
-        </g>
+    <div ref={container} className="map-labels" aria-hidden>
+      {labels.map(({ text, kind }) => (
+        <span key={text} data-kind={kind}>
+          <b>{text}</b>
+        </span>
       ))}
-
-      <g className="labels">
-        {waterLabels.map(({ text, at, size, rotate = 0 }) => (
-          <text
-            key={text}
-            className="label-water"
-            transform={`translate(${at[0]} ${at[1]}) rotate(${rotate})`}
-            fontSize={size}
-          >
-            {text}
-          </text>
-        ))}
-        {districts.map(
-          ({ name, label }) =>
-            label && (
-              <text key={name} className="label-district" x={label.at[0]} y={label.at[1]} fontSize={label.size}>
-                {name}
-              </text>
-            ),
-        )}
-        {parks.map(
-          ({ name, label }) =>
-            name &&
-            label && (
-              <text key={name} className="label-park" x={label[0]} y={label[1]} fontSize="26">
-                {name}
-              </text>
-            ),
-        )}
-        <text className="label-park" fontSize="22" transform={`translate(${airfield.label.join(' ')}) rotate(-41)`}>
-          Bay Airfield
-        </text>
-      </g>
-    </>
+      {shields.map(([number, x, y]) => (
+        <span key={`${number}-${x}-${y}`} data-kind="shield">
+          <b>{number}</b>
+        </span>
+      ))}
+    </div>
   )
 })

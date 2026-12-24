@@ -4,7 +4,7 @@ test('phone layout fits and a tap starts a trip', async ({ page }) => {
   await page.goto('/#work')
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
   await page.waitForTimeout(2300)
-  await page.getByRole('button', { name: 'Lumen-ex, Cipher Point' }).tap()
+  await page.getByRole('button', { name: 'Lumen-ex, Long Beach' }).tap()
   await expect(page.getByRole('dialog', { name: 'Lumen-ex' })).toBeVisible({ timeout: 9000 })
   await page.getByRole('button', { name: 'Back to map' }).tap()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -22,7 +22,7 @@ test('two fingers zoom the map', async ({ page }) => {
     { x: x + gap, y, id: 2 },
   ]
   const scale = () =>
-    page.locator('.map-labels > g').evaluate((group) => (group as SVGGElement).getCTM()!.a)
+    page.locator('.map-sheet').evaluate((sheet) => sheet.getBoundingClientRect().width)
   const before = await scale()
   await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(30) })
   for (const gap of [45, 60, 80, 100]) {
