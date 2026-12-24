@@ -173,8 +173,11 @@ test('a click on the sky sets off a star by night and a bird by day', async ({ p
   const painted = () => pixels(page, '.sky-touch')
 
   await page.mouse.click(640, 120)
-  // It appears where the click was, and falls.
-  await expect.poll(async () => (await painted()).y, { intervals: [50] }).toBeGreaterThan(135)
+  // A shooting star: off to the right, and gently down.
+  await expect.poll(async () => (await painted()).x, { intervals: [50] }).toBeGreaterThan(720)
+  const star = await painted()
+  expect(star.y).toBeGreaterThan(135)
+  expect(star.x - 640).toBeGreaterThan(star.y - 120)
   await expect.poll(async () => (await painted()).count).toBe(0)
 
   await page.locator('.orb').click()
@@ -185,6 +188,25 @@ test('a click on the sky sets off a star by night and a bird by day', async ({ p
   const bird = await painted()
   expect(bird.count).toBeGreaterThan(60)
   expect(bird.y).toBeLessThan(300)
+})
+
+test('only the moon itself switches the theme, not the glow around it', async ({ page }) => {
+  const moon = (await page.locator('.orb').boundingBox())!
+  await page.mouse.click(moon.x - 60, moon.y + moon.height / 2)
+  await expect.poll(async () => (await pixels(page, '.sky-touch')).count, { intervals: [50] }).toBeGreaterThan(20)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+})
+
+test.describe('zoomed out', () => {
+  test.use({ deviceScaleFactor: 0.75 })
+
+  test('birds leave nothing behind at the edge of the sky', async ({ page }) => {
+    await page.locator('.orb').click()
+    await page.waitForTimeout(300)
+    await page.mouse.click(1120, 300)
+    await expect.poll(async () => (await pixels(page, '.sky-touch')).count, { intervals: [50] }).toBeGreaterThan(20)
+    await expect.poll(async () => (await pixels(page, '.sky-touch')).count, { timeout: 8000 }).toBe(0)
+  })
 })
 
 test('Currently lists the projects in progress and live pull requests', async ({ page }) => {
