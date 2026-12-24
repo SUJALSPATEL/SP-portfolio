@@ -5,10 +5,10 @@ import { Clouds } from './Clouds'
 import { ShootingStars } from './ShootingStars'
 import { Stars } from './Stars'
 
-/** Fixed sky behind the whole page. It rests while the map covers it. */
+/** Fixed sky behind the whole page. It rests while other sections cover it. */
 export function NightSky({ section }: { section: SectionId }) {
   const { theme } = useTheme()
-  const visible = section !== 'work'
+  const visible = section === 'about' || section === 'contact'
 
   return (
     <div className="sky daylight" data-stage={section} data-paused={!visible || undefined}>

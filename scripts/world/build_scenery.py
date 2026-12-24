@@ -1,15 +1,18 @@
 """
-Renders the two landscapes behind the site from real terrain, streets and
-building heights, each as an aligned night and day image with a transparent sky.
-  about    Downtown Los Angeles and the San Gabriel Mountains from Baldwin Hills
-  contact  Santa Monica Bay, looking out to sea
-Usage: python scripts/world/build_scenery.py [about|contact]
+Renders the landscapes behind the site from real terrain, streets and building
+heights. Night and day share a viewpoint and cross-fade.
+  night    Downtown Los Angeles and the San Gabriel Mountains from Baldwin Hills
+  sunrise  The same view with the June sun coming up behind it, and its sky
+  contact  Santa Monica Bay, looking out to sea, by night and in the morning
+The stored about-night.webp and map/backdrop.webp come from an earlier version of
+this script; rendering them again gives the same scenes with small differences.
+Usage: python scripts/world/build_scenery.py [night|sunrise|contact|moon|backdrop]
 """
 import re
 import sys as _sys
 import numpy as np
 from PIL import Image, ImageDraw
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
 from geo import *
 
 rng = np.random.default_rng(12)
@@ -152,56 +155,37 @@ def building_list():
     return out
 
 
-def about():
-    W, H = 2560, 820
-    # Baldwin Hills overlook. Heading puts downtown right of centre, clear of the copy.
-    cam = Camera(-118.3655, 34.0125, 158, 64.2, 25, W, H, 430)
+def overlook():
+    """The Baldwin Hills viewpoint. Its heading puts downtown right of centre, clear of the copy."""
+    cam = Camera(-118.3655, 34.0125, 158, 64.2, 25, 2560, 820, 430)
     elevation = Elevation(11)
-    depth, light, ground, top = terrain(cam, elevation, 260, 52_000, 1500)
-    solid = np.isfinite(depth)
-    texture = fbm((H, W), 5, 4)
+    # Marching over the terrain takes most of a minute, so the result is kept.
+    cache = f"{RAW}/overlook.npz"
+    if not os.path.exists(cache):
+        depth, light, ground, top = terrain(cam, elevation, 260, 52_000, 1500)
+        np.savez(cache, depth=depth, light=light, ground=ground, top=top)
+    view = np.load(cache)
+    return cam, elevation, *(view[k] for k in ("depth", "light", "ground", "top"))
 
-    # Daylight colour
+
+def ridge(width):
+    """Top edge of the brush in the foreground, the same by night and day."""
+    xs, noise = np.arange(width), np.random.default_rng(3)
+    line = sum(gaussian_filter1d(noise.normal(0, 1, width), size) * tall for size, tall in ((3, 9), (9, 26), (30, 46)))
+    return 628 + 30 * np.sin(xs / 610 + 0.6) + 12 * np.sin(xs / 233 + 2) - 74 * np.exp(-(((xs - 60) / 520) ** 2)) + line
+
+
+def night():
+    cam, elevation, depth, light, ground, top = overlook()
+    W, H = cam.width, cam.tall
+    solid = np.isfinite(depth)
+
+    # Moonlit land, almost black
     hill = np.clip((ground - 170) / 260, 0, 1)[..., None]
-    city = rgb("8d8c80") * (1 + texture[..., None] * 0.05)
-    slope = rgb("77725c") * (1 + texture[..., None] * 0.06)
-    day = city * (1 - hill) + slope * hill
-    day = day * (0.42 + 0.95 * np.clip(light, 0, 1))[..., None]
-    # Moonlight: the same land, almost black
     night = (rgb("0d1520") * (1 - hill) + rgb("18222f") * hill) * (0.35 + 1.05 * np.clip(light, 0, 1))[..., None]
-    day = haze(day, depth, rgb("c3ced6"), 21_000, 0.93)
     night = haze(night, depth, rgb("141d2a"), 30_000, 0.9)
 
-    # Roofs and treetops of the basin, painted far to near
     x, y, ahead, warm, power = street_lights(cam, elevation, 30_000)
-    roofs = Image.new("RGBA", (W, H))
-    draw = ImageDraw.Draw(roofs)
-    order = np.argsort(-ahead)
-    order = order[(ahead[order] < 16_000) & (y[order] < H) & (rng.random(len(order)) < 0.8)]
-    order = np.repeat(order, 3)
-    tones = [rgb(c) for c in ("bdb8ac", "aca294", "978a7e", "cbc8bf", "8c8c88")]
-    for i in order:
-        d = ahead[i]
-        unit = cam.f / d
-        fade = (1 - math.exp(-d / 12_000)) * 0.95
-        paint = lambda tone: tuple(int(v * 255) for v in tone * (1 - fade) + rgb("bccad3") * fade) + (255,)
-        cx, cy = x[i] + rng.normal(0, 55) * unit, y[i] + rng.uniform(0, 9) * unit
-        if rng.random() < 0.6:
-            tone = rgb("545c48") * rng.uniform(0.85, 1.15)
-            for _ in range(4):
-                size = rng.uniform(1.6, 4.2) * unit
-                ox, oy = cx + rng.normal(0, 6) * unit, cy - rng.uniform(2, 7) * unit
-                draw.ellipse([ox - size, oy - size * 0.8, ox + size, oy + size * 0.8], fill=paint(tone * rng.uniform(0.9, 1.1)))
-        else:
-            wide, high = rng.uniform(8, 17) * unit, rng.uniform(3, 5) * unit
-            tone = tones[int(rng.integers(5))] * rng.uniform(0.8, 1.0)
-            draw.rectangle([cx - wide / 2, cy - high, cx + wide / 2, cy - high * 0.45], fill=paint(tone))
-            draw.rectangle([cx - wide / 2, cy - high * 0.45, cx + wide / 2, cy], fill=paint(tone * 0.74))
-    roofs = np.asarray(roofs, np.float32) / 255
-    cover = gaussian_filter(roofs[..., 3], 0.7)[..., None] * (ground < 190)[..., None]
-    roofs = gaussian_filter(roofs[..., :3], (0.8, 0.8, 0))
-    day = day * (1 - cover) + roofs * cover
-
     lights = np.zeros((H, W, 3), np.float32)
     xi, yi = np.clip(x.astype(int), 0, W - 1), np.clip(y.astype(int), 0, H - 1)
     seen = ahead < depth[np.clip(yi + 2, 0, H - 1), xi] * 1.06 + 60
@@ -218,14 +202,11 @@ def about():
         base = float(elevation.at([lon.mean()], [lat.mean()])[0])
         boxes.append((ahead.mean(), right, ahead, base, tall))
     boxes.sort(key=lambda b: -b[0])
-    day_layer = Image.new("RGBA", (W * S, H * S))
     night_layer = Image.new("RGBA", (W * S, H * S))
-    dd, nd = ImageDraw.Draw(day_layer), ImageDraw.Draw(night_layer)
+    nd = ImageDraw.Draw(night_layer)
     windows = np.zeros((H, W, 3), np.float32)
-    facades = ["8f979d", "a59d90", "7c8890", "b0aaa0", "6e7b85", "958d84"]
     eight = lambda c: tuple(int(v) for v in np.clip(c, 0, 1) * 255) + (255,)
     for distance, right, ahead, base, tall in boxes:
-        paint = rgb(facades[int(rng.integers(len(facades)))])
         fade = 1 - math.exp(-distance / 21_000)
         occupied = rng.uniform(0.12, 0.42)
         tone = [AMBER * 0.75 + WHITE * 0.25, AMBER * 0.25 + WHITE * 0.75, COOL * 0.4 + WHITE * 0.6][int(rng.choice(3, p=[0.62, 0.3, 0.08]))]
@@ -244,22 +225,8 @@ def about():
             sunlit = 0.62 + 0.38 * abs(math.sin(facing + 0.5))
             corners = [cam.screen(r, a, z) for r, a, z in [(r0, a0, base + tall), (r1, a1, base + tall), (r1, a1, base - 8), (r0, a0, base - 8)]]
             shape = [(cx * S, cy * S) for cx, cy in corners]
-            dd.polygon(shape, fill=eight(paint * sunlit * 0.98 * (1 - fade) + rgb("c3ced6") * fade))
             nd.polygon(shape, fill=eight(rgb("0b111a") * (0.6 + 0.8 * sunlit) * (1 - fade) + rgb("18222f") * fade))
         if tall > 24:
-            # Floors and bays, so facades are not blank in daylight
-            line = eight(rgb("3d4954") * (1 - fade) + rgb("c3ced6") * fade)[:3] + (125,)
-            veil = Image.new("RGBA", (max(1, int((x1 - x0) * S)), max(1, int((y1 - y0) * S))))
-            vd = ImageDraw.Draw(veil)
-            for v in np.arange(3, veil.height, 5.4):
-                vd.line([(0, v), (veil.width, v)], fill=line, width=2)
-            for v in np.arange(0, veil.width, 9.0):
-                vd.line([(v, 0), (v, veil.height)], fill=line[:3] + (75,), width=2)
-            corner = (int(x0 * S), int(y0 * S))
-            if corner[0] >= 0 and corner[0] + veil.width < W * S:
-                region = day_layer.crop((*corner, corner[0] + veil.width, corner[1] + veil.height))
-                merged = Image.alpha_composite(region, veil)
-                day_layer.paste(merged, corner, region.getchannel("A"))
             floors = max(4, int((y1 - y0) / 2.6))
             across = max(2, int((x1 - x0) / 2.1))
             lit = rng.random((floors, across)) < occupied
@@ -271,26 +238,20 @@ def about():
         if tall > 190:
             splat(windows, np.array([(x0 + x1) / 2]), np.array([y0 - 1.0]), rgb("ff5040")[None], np.array([1.6]))
     shrink = lambda layer: np.asarray(layer.resize((W, H), Image.LANCZOS), np.float32) / 255
-    towers_day, towers_night = shrink(day_layer), shrink(night_layer)
-    cover = towers_day[..., 3:]
-    day = day * (1 - cover) + towers_day[..., :3] * cover
-    night = night * (1 - cover) + towers_night[..., :3] * cover
+    towers = shrink(night_layer)
+    cover = towers[..., 3:]
+    night = night * (1 - cover) + towers[..., :3] * cover
     lights = lights * (1 - cover * 0.9) + windows
     glow = lights + bloom(lights, None, [(1.0, 0.8), (4, 0.8), (18, 0.9), (70, 1.2)])
     night = 1 - (1 - np.clip(night, 0, 1)) * np.exp(-glow * 1.15)
 
     # Foreground ridge: brush on the overlook itself, out of focus
-    xs = np.arange(W)
-    profile = 628 + 30 * np.sin(xs / 610 + 0.6) + 12 * np.sin(xs / 233 + 2) - 74 * np.exp(-((xs - 60) / 520) ** 2)
-    line = gaussian_filter(rng.normal(0, 1, W), 3) * 9 + gaussian_filter(rng.normal(0, 1, W), 9) * 26 + gaussian_filter(rng.normal(0, 1, W), 30) * 46
-    brush = profile + line
+    brush = ridge(W)
     inside = np.clip((np.arange(H)[:, None] - brush) / 5, 0, 1)
     leaf = fbm((H, W), 5, 4)
     shade = np.clip((np.arange(H)[:, None] - brush) / 110, 0, 1)
-    fore_day = (rgb("6d7160") * (1.04 - 0.3 * shade)[..., None]) * (1 + leaf[..., None] * 0.05)
     fore_night = (rgb("0a0f16") * (1 - 0.5 * shade)[..., None]) * (1 + leaf[..., None] * 0.16)
     inside = gaussian_filter(inside, 1.2)[..., None]
-    day = day * (1 - inside) + fore_day * inside
     night = night * (1 - inside) + fore_night * inside
 
     rows = np.arange(H)[:, None]
@@ -298,10 +259,205 @@ def about():
     alpha = np.maximum(edge * solid, np.maximum(cover[..., 0], inside[..., 0]))
     # Hidden pixels take the haze colour, so edges carry no dark fringe.
     behind = (np.clip(alpha, 0, 1) ** 2)[..., None]
-    day = day * behind + rgb("c3ced6") * (1 - behind)
     night = night * behind + rgb("18222e") * (1 - behind)
     save("about-night", night, alpha, 82)
-    save("about-day", day, alpha, 80)
+
+
+# Morning light: cool air away from the sun, gold towards it.
+AIR, GOLD = rgb("aeb4c4"), rgb("ffc983")
+SUN_X = 0.70
+
+
+def smooth(low, high, value):
+    t = np.clip((value - low) / (high - low), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def tree_line(noise, width, unit):
+    """An uneven canopy seen from the side; `unit` is pixels per metre."""
+    total = np.zeros(width, np.float32)
+    for metres, weight in ((4, 0.34), (9, 0.75), (22, 1.0), (70, 0.8), (240, 0.7)):
+        layer = gaussian_filter1d(noise.normal(0, 1, width), max(0.55, metres * unit / 2.2), mode="wrap")
+        total += layer / layer.std() * weight
+    return total / 1.7
+
+
+def sunrise():
+    """
+    In June the sun rises right behind downtown from here. Everything is lit
+    from behind, so the view is built from silhouettes and lit haze, not colour.
+    """
+    cam, elevation, depth, light, ground, top = overlook()
+    W, H = cam.width, cam.tall
+    solid = np.isfinite(depth)
+    far = np.where(solid, depth, 0)
+    rows, columns = np.mgrid[0:H, 0:W].astype(np.float32)
+    sun_x, sun_y = SUN_X * W, 0.33 * H
+    warmth = lambda x, y: np.exp(-np.hypot((x - sun_x) * 0.8, (y - sun_y) * 1.1) / 430)
+    near = warmth(columns, rows)[..., None]
+    tint = AIR * (1 - near) + GOLD * near
+
+    # Mountains and basin, with a little relief and a lot of air in front
+    relief = np.clip(0.5 + (light - gaussian_filter(light, 14)) * 1.6, 0, 1)[..., None]
+    hill = np.clip((ground - 170) / 260, 0, 1)[..., None]
+    day = rgb("1b2324") * (1 - hill) + rgb("22344a") * (0.5 + 0.95 * relief) * hill
+    thin = np.exp(-far / 62_000)
+    low = 1 - np.exp(-np.maximum(far - 900, 0) / 8_500 * np.exp(-np.maximum(ground - 60, 0) / 260))
+    clear = (thin * (1 - low * 0.93))[..., None]
+    day = day * clear + tint * (1 - clear)
+
+    # Downtown against the light. A few rooms still have the lamps on.
+    S = 3
+    layer = Image.new("RGBA", (W * S, H * S))
+    draw = ImageDraw.Draw(layer)
+    windows, rim = np.zeros((H, W, 3), np.float32), np.zeros((H, W), np.float32)
+    boxes = []
+    for ring, tall in building_list():
+        lon, lat = np.array(ring).T
+        right, ahead = cam.local(lon, lat)
+        boxes.append((ahead.mean(), right, ahead, float(elevation.at([lon.mean()], [lat.mean()])[0]), tall))
+    for distance, right, ahead, base, tall in sorted(boxes, key=lambda b: -b[0]):
+        across, _ = cam.screen(right, ahead, base)
+        x0, x1 = float(across.min()), float(across.max())
+        y0, y1 = (cam.screen(0, distance, base + z)[1] for z in (tall, 0))
+        gold = float(warmth((x0 + x1) / 2, (y0 + y1) / 2))
+        air = AIR * (1 - gold) + GOLD * gold
+        fade = 1 - math.exp(-distance / (36_000 if tall > 40 else 24_000))
+        tone = rgb("263245") * rng.uniform(0.72, 1.15) * (1 if tall > 40 else 0.8)
+        block = slice(max(0, int(y0)), int(y1) + 1), slice(max(0, round(x0)), max(0, round(x1)) + 1)
+        windows[block] = rim[block] = 0
+        left = x0 + x1 < 2 * sun_x
+        walls = [((ahead[i] + ahead[i + 1]) / 2, i) for i in range(len(right) - 1)]
+        for _, i in sorted(walls, reverse=True):
+            facing = math.atan2(right[i + 1] - right[i], ahead[i + 1] - ahead[i])
+            shade = 0.8 + 0.38 * abs(math.sin(facing + (0.5 if left else -0.5)))
+            corners = [(i, base + tall), (i + 1, base + tall), (i + 1, base - 8), (i, base - 8)]
+            shape = [tuple(v * S for v in cam.screen(right[n], ahead[n], z)) for n, z in corners]
+            colour = np.clip(tone * shade * (1 - fade) + air * fade, 0, 1) * 255
+            draw.polygon(shape, fill=(*(int(v) for v in colour), 255))
+        if tall <= 20:
+            continue
+        floors, bays = max(4, int((y1 - y0) / 2.6)), max(2, int((x1 - x0) / 2.1))
+        glass = rng.random((floors, bays))
+        for picked, colour, spread in ((glass < 0.5, air * 0.6 + rgb("9fb4c8") * 0.4, 0.05), (glass > 0.965, rgb("ffca86"), 0.22)):
+            f, c = np.nonzero(picked)
+            wx, wy = x0 + (c + 0.5) * (x1 - x0) / bays, y1 + (y0 - y1) * (f + 0.5) / floors
+            splat(windows, wx, wy, np.repeat(colour[None], len(f), 0), rng.gamma(2, spread, len(f)))
+        # The side towards the sun catches an edge of light.
+        edge, lit = round(x1 if left else x0), max(0, block[0].stop - 3 - block[0].start)
+        if 0 < edge < W - 1:
+            rim[block[0].start : block[0].start + lit, edge] = np.linspace(0.8, 0, lit) ** 1.5 * (0.1 + 0.8 * gold)
+    towers = np.asarray(layer.resize((W, H), Image.LANCZOS), np.float32) / 255
+    cover = towers[..., 3:]
+    day = day * (1 - cover) + towers[..., :3] * cover
+    glints = windows + rim[..., None] * rgb("ffd9a0") * 0.8 * cover
+    glow = glints + bloom(glints, None, [(1.0, 0.5), (4, 0.45), (16, 0.5)])
+    day = 1 - (1 - np.clip(day, 0, 1)) * np.exp(-glow * 0.8)
+
+    # Mist fills the low ground in front of the towers ...
+    bank = gaussian_filter(rng.normal(0, 1, (H // 4, W // 4)).astype(np.float32), (2.2, 34))
+    bank = np.asarray(Image.fromarray(bank / bank.std()).resize((W, H), Image.BICUBIC))
+    mist = smooth(416, 500, rows + bank * 8)[..., None] * 0.84
+    day = day * (1 - mist) + tint * mist
+    # ... and wooded rises stand out of it, one behind another.
+    noise = np.random.default_rng(8)
+    sight = (np.arange(W) + 0.5 - W / 2) / cam.f
+    rises = [(11_500, 3), (8200, 5), (6000, 8), (4500, 11), (3400, 15), (2600, 19), (1950, 24), (1500, 0)]
+    for n, ((away, wander), (following, _)) in enumerate(zip(rises, rises[1:])):
+        unit = cam.f / away
+        floor = gaussian_filter1d(np.minimum(elevation.at(*cam.world(sight * away, away)), 75), 60)
+        drift = gaussian_filter1d(noise.normal(0, 1, W), 210, mode="wrap")
+        trees = np.clip(6 + 4 * tree_line(noise, W, unit), 0, 20) * unit
+        line = cam.screen(0, away, floor)[1] - trees - drift / drift.std() * wander
+        spacing = cam.screen(0, following, 50)[1] - cam.screen(0, away, 50)[1]
+        soft = 0.9 + 0.05 * unit
+        inside = smooth(-soft, soft, rows - line)[..., None]
+        sink = smooth(-0.05, 1, (rows - gaussian_filter1d(line, 70)) / (spacing * 1.3 + 7 * unit))[..., None]
+        sink = sink * 0.72 * (1 - 0.064 * n)
+        faded = (1 - math.exp(-away / 6400)) * 0.93
+        rise = (rgb("17212a") * (1 - faded) + tint * faded) * (1 - sink) + tint * (0.94 - 0.03 * n) * sink
+        day = day * (1 - inside) + rise * inside
+
+    # The overlook: dark brush with the light just catching its top
+    brush = rows - ridge(W)
+    inside = gaussian_filter(np.clip(brush / 5, 0, 1), 1.2)[..., None]
+    leaf = fbm((H, W), 4, 4)[..., None]
+    lip = np.exp(-np.clip(brush, 0, None) / 9)[..., None] * np.clip(0.5 + leaf * 0.5, 0, 1.4)
+    gold = np.exp(-np.abs(columns - sun_x) / 760)[..., None]
+    fore = rgb("171a1b") * (1 - 0.55 * np.clip(brush / 150, 0, 1)[..., None]) * (1 + leaf * 0.16)
+    fore = fore + lip * (rgb("d99a55") * gold * 0.62 + rgb("6b7680") * 0.16)
+    day = day * (1 - inside) + fore * inside
+
+    # Glare spills over whatever stands in front of the sun.
+    spill = np.exp(-np.hypot(columns - sun_x, (rows - sun_y) * 1.05) / 210)[..., None] * 0.46 * (1 - 0.72 * inside)
+    day = 1 - (1 - np.clip(day, 0, 1)) * (1 - spill * GOLD)
+    alpha = np.maximum(np.clip(rows - top + 1, 0, 1) * solid, np.maximum(cover[..., 0], inside[..., 0]))
+    behind = (np.clip(alpha, 0, 1) ** 2)[..., None]
+    save("about-day", day * behind + tint * (1 - behind), alpha, 82)
+    sunrise_sky()
+
+
+def gradient(at, stops):
+    colours = np.array([rgb(c) for _, c in stops])
+    return np.dstack([np.interp(at, [p for p, _ in stops], colours[:, c]) for c in range(3)]).astype(np.float32)
+
+
+def sunrise_sky():
+    """Two decks of high cloud, lit from below by a sun at SUN_X, 62% of the way down."""
+    W, H = 2560, 1500
+    noise = np.random.default_rng(5)
+
+    def field(power, stretch=1.0):
+        """Tiling fractal noise with a chosen roughness."""
+        n = 2048
+        r = np.hypot(np.fft.fftfreq(n)[:, None] * stretch, np.fft.rfftfreq(n)[None])
+        r[0, 0] = 1
+        wave = np.fft.rfft2(noise.normal(0, 1, (n, n))) * r**-power
+        wave[0, 0] = 0
+        out = np.fft.irfft2(wave, (n, n))
+        return (out / out.std()).astype(np.float32)
+
+    rows, columns = np.mgrid[0:H, 0:W].astype(np.float32)
+    up = np.clip(1 - rows / (0.68 * H), 0, 1)
+    x = columns / W - SUN_X
+    near = np.exp(-np.hypot(x * 0.8, (rows - 0.62 * H) / W * 1.25) / 0.23)
+    cool = gradient(up, [(0, "e9c3a0"), (0.1, "e6c9ae"), (0.26, "c9cfcb"), (0.5, "93b3c6"), (0.75, "5f8db0"), (1, "3c6c99")])
+    warm = gradient(up, [(0, "ffb765"), (0.1, "ffc981"), (0.26, "fbdcab"), (0.5, "c6cfc9"), (0.75, "7ba0b9"), (1, "44739c")])
+    sky = cool * (1 - near[..., None]) + warm * near[..., None]
+    shaded = gradient(up, [(0, "c89a86"), (0.3, "a29aa6"), (0.6, "8497ab"), (1, "6485a3")])
+    bright = gradient(up, [(0, "ffc070"), (0.3, "ffd59c"), (0.6, "fbe3c6"), (1, "e6e6e2")])
+    # Fewer clouds low down, and behind the name and introduction.
+    calm = 1 - 0.62 * np.exp(-(((x + SUN_X - 0.2) / 0.2) ** 2) - ((up - 0.42) / 0.3) ** 2)
+
+    fine, broad, rolls = field(1.55), field(2.1), field(1.45, 0.42)
+    for texture, size, cover, soft, height, squash, amount in (
+        (rolls + broad * 0.45, 620, 0.5, 1.1, 1.3, 0.8, 0.6),
+        (fine * 0.7 + broad * 0.7, 260, 0.22, 1.25, 1.0, 1.0, 0.82),
+    ):
+        # The deck is a flat sheet overhead, so it closes up towards the horizon.
+        away = height / np.maximum(np.tan(up * 0.62) + 0.02, 0.02)
+        across = x * 1.5 * away
+        reach = np.hypot(across, 40 - away)
+        sample = lambda step: smooth(
+            cover,
+            cover + soft,
+            map_coordinates(
+                texture,
+                [(away + (40 - away) / reach * step) * size * squash, (across - across / reach * step) * size],
+                order=1,
+                mode="wrap",
+            ),
+        )
+        density = sample(0)
+        lit = np.exp(-0.85 * (sample(0.1) + sample(0.26)))
+        lit = np.clip(lit * (0.62 + 0.75 * near) + (1 - density) * 0.35, 0, 1)[..., None]
+        cloud = (density * smooth(0.02, 0.16, up) * calm * amount)[..., None]
+        sky = sky * (1 - cloud) + (shaded * (1 - lit) + bright * lit) * cloud
+    sky = 1 - (1 - np.clip(sky, 0, 1)) * (1 - 0.34 * near[..., None] * rgb("ffd9a0"))
+    out = np.clip(sky * 255 + noise.uniform(-0.6, 0.6, (H, W, 1)), 0, 255).astype(np.uint8)
+    path = "src/assets/scenery/sky-day.webp"
+    Image.fromarray(out).save(path, quality=84, method=6)
+    print(path, W, H, os.path.getsize(path) // 1024, "KB")
 
 
 def contact():
@@ -325,13 +481,16 @@ def contact():
         wave += weight * blur * map_coordinates(noise, [distance / size, across / size + 37 * size], order=1, mode="wrap")
     fade = np.exp(-distance / 3500)[..., None]
     night_sea = rgb("0f1820") * fade + rgb("1c2732") * (1 - fade)
-    day_sea = rgb("4d6b7b") * fade + rgb("9fb4c0") * (1 - fade)
+    # The morning sea mirrors the sky: gold under the sun, cool to either side.
+    near = np.exp(-np.abs(columns / W - 0.72) / 0.3)[..., None]
+    day_far = AIR * (1 - near) + rgb("f3c892") * near
+    day_sea = (rgb("3c5a6b") * (1 - 0.35 * near) + GOLD * 0.18 * near) * fade + day_far * (1 - fade)
     night = night_sea * np.exp(0.3 * wave)[..., None]
-    day = day_sea * np.exp(0.13 * wave)[..., None]
+    day = day_sea * np.exp(0.17 * wave)[..., None]
     sea = np.clip(rows - (cam.horizon + dip) + 0.5, 0, 1)
 
     land = np.isfinite(depth) & (ground > 0) & (rows < cam.horizon + dip + 2)
-    day_land = haze(rgb("6d705c") * (0.5 + 0.8 * np.clip(light, 0, 1))[..., None], depth, rgb("b9c7d0"), 17_000, 0.94)
+    day_land = haze(rgb("22344a") * (0.5 + 0.8 * np.clip(light, 0, 1))[..., None], depth, day_far, 26_000, 0.94)
     night_land = haze(rgb("0c131c") * (0.5 + 0.9 * np.clip(light, 0, 1))[..., None], depth, rgb("151e2a"), 40_000, 0.9)
     mask = land[..., None].astype(np.float32)
     day, night = day * (1 - mask) + day_land * mask, night * (1 - mask) + night_land * mask
@@ -403,6 +562,6 @@ def moon():
 
 
 if __name__ == "__main__":
-    jobs = {"about": about, "contact": contact, "moon": moon, "backdrop": backdrop}
+    jobs = {"night": night, "sunrise": sunrise, "contact": contact, "moon": moon, "backdrop": backdrop}
     for job in _sys.argv[1:] or jobs:
         jobs[job]()

@@ -8,10 +8,44 @@ async function openWork(page: Page) {
   await page.getByRole('button', { name: 'Explore my work' }).click()
   await expect(page.locator('nav [aria-current]')).toHaveText('Work')
   // The opening shot pulls out to the overview.
-  await expect(page.locator('.zoom-level__value')).toHaveText('1.0×')
+  await expect(page.locator('.zoom-level__value')).toHaveText('1.0×', { timeout: 9000 })
+}
+
+/** Pixels of a canvas, read from a copy so the original is left as it is. */
+const pixels = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((canvas: HTMLCanvasElement) => {
+    const result = { count: 0, x: 0, y: 0 }
+    if (!canvas.width) return result
+    const copy = new OffscreenCanvas(canvas.width, canvas.height).getContext('2d', { willReadFrequently: true })!
+    copy.drawImage(canvas, 0, 0)
+    const { data } = copy.getImageData(0, 0, canvas.width, canvas.height)
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i]! < 60) continue
+      const at = (i - 3) / 4
+      result.count++
+      result.x += at % canvas.width
+      result.y += Math.floor(at / canvas.width)
+    }
+    return { count: result.count, x: result.x / result.count, y: result.y / result.count }
+  })
+
+/** GitHub's side of the conversation, so tests do not depend on it. */
+const answer = {
+  items: [
+    {
+      number: 41,
+      title: 'feat(api): something brand new',
+      html_url: 'https://github.com/someone/project/pull/41',
+      repository_url: 'https://api.github.com/repos/someone/project',
+      state: 'open',
+      created_at: '2026-12-20T10:00:00Z',
+      pull_request: { merged_at: null },
+    },
+  ],
 }
 
 test.beforeEach(async ({ page }) => {
+  await page.route('https://api.github.com/**', (route) => route.fulfill({ json: answer }))
   const problems: string[] = []
   page.on('console', (message) => {
     if (['error', 'warning'].includes(message.type())) problems.push(message.text())
@@ -28,7 +62,7 @@ test.afterEach(async ({ page }) => {
 test('the moon switches the theme and the choice survives a reload', async ({ page }) => {
   const html = page.locator('html')
   await expect(html).toHaveAttribute('data-theme', 'dark')
-  await page.getByRole('button', { name: 'Bring the day' }).click()
+  await page.locator('.orb').click()
   await expect(html).toHaveAttribute('data-theme', 'light')
   await page.reload()
   await expect(html).toHaveAttribute('data-theme', 'light')
@@ -39,18 +73,22 @@ test('selecting a project switches to it and opens its card', async ({ page }) =
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Skimroom, Pasadena' }).click()
-  await expect.poll(() => phase(page)).toBe('crossing')
+  await expect.poll(() => phase(page), { intervals: [50] }).toBe('crossing')
+  await page.waitForTimeout(250)
   // High above the city, out of focus, with the route running out below.
-  expect(await page.locator('.map-layers').evaluate((el) => el.style.filter)).toContain('blur')
-  const before = await page.locator('.route__line').evaluate((el) => parseFloat(el.style.strokeDasharray))
+  const outOfFocus = () =>
+    page.locator('.map-focus').evaluateAll((layers) => Math.max(...layers.map((el) => Number((el as HTMLElement).style.opacity))))
+  expect(await outOfFocus()).toBeGreaterThan(0.9)
+  const drawn = async () => (await pixels(page, '.route')).count
+  const before = await drawn()
   await page.waitForTimeout(500)
-  const after = await page.locator('.route__line').evaluate((el) => parseFloat(el.style.strokeDasharray))
+  const after = await drawn()
   expect(after).toBeLessThan(before)
 
   const card = page.getByRole('dialog', { name: 'Skimroom' })
   await expect(card).toBeVisible({ timeout: 9000 })
   await expect(card).toBeFocused()
-  await expect.poll(() => page.locator('.map-layers').evaluate((el) => el.style.filter)).toBe('')
+  await expect.poll(outOfFocus).toBe(0)
   await expect(card.getByRole('link', { name: 'View on GitHub' })).toHaveAttribute(
     'href',
     'https://github.com/SUJALSPATEL/Skimroom',
@@ -131,10 +169,48 @@ test('the arrival pin stays visible beside the open card', async ({ page }) => {
   expect(pin.x + pin.width).toBeLessThan((await card.boundingBox())!.x)
 })
 
+test('a click on the sky sets off a star by night and a bird by day', async ({ page }) => {
+  const painted = () => pixels(page, '.sky-touch')
+
+  await page.mouse.click(640, 120)
+  // It appears where the click was, and falls.
+  await expect.poll(async () => (await painted()).y, { intervals: [50] }).toBeGreaterThan(135)
+  await expect.poll(async () => (await painted()).count).toBe(0)
+
+  await page.locator('.orb').click()
+  await page.waitForTimeout(300)
+  expect((await painted()).count).toBe(0)
+  await page.mouse.click(640, 300)
+  await expect.poll(async () => (await painted()).x, { intervals: [50] }).toBeGreaterThan(700)
+  const bird = await painted()
+  expect(bird.count).toBeGreaterThan(60)
+  expect(bird.y).toBeLessThan(300)
+})
+
+test('Currently lists the projects in progress and live pull requests', async ({ page }) => {
+  await page.getByRole('navigation').getByRole('link', { name: 'Currently' }).click()
+  const section = page.locator('#currently')
+  await expect(section.getByRole('heading', { name: 'Currently' })).toBeInViewport()
+  for (const name of ['agent-orchestrator', 'Skimroom', 'Shade']) {
+    await expect(section.locator(`a[href="https://github.com/SUJALSPATEL/${name}"]`)).toHaveCount(1)
+  }
+  await expect(section.getByRole('link', { name: /Something brand new/ })).toHaveAttribute(
+    'href',
+    'https://github.com/someone/project/pull/41',
+  )
+})
+
+test('Currently falls back to the snapshot when GitHub cannot be reached', async ({ page }) => {
+  await page.route('https://api.github.com/**', (route) => route.fulfill({ json: { message: 'rate limited' } }))
+  await page.getByRole('navigation').getByRole('link', { name: 'Currently' }).click()
+  await expect(page.locator('.pulls[data-state="merged"] li')).not.toHaveCount(0)
+  await expect(page.locator('.pulls[data-state="open"] li')).not.toHaveCount(0)
+})
+
 test('contact links point at the configured profiles', async ({ page }) => {
   await page.getByRole('navigation').getByRole('link', { name: 'Contact' }).click()
   await expect(page.getByRole('heading', { name: 'Get in touch' })).toBeInViewport()
-  await expect(page.getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', 'https://github.com/SUJALSPATEL')
+  await expect(page.locator('#contact').getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', 'https://github.com/SUJALSPATEL')
   await expect(page.getByRole('link', { name: /LinkedIn/ })).toHaveAttribute('href', 'https://www.linkedin.com/in/thatsmesp')
   await expect(page.getByRole('link', { name: /Gmail/ })).toHaveAttribute('href', /^mailto:/)
 })

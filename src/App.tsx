@@ -4,6 +4,7 @@ import { CurrentlySection } from '@/components/currently/CurrentlySection'
 import { LandingPage } from '@/components/landing/LandingPage'
 import { Wayfinder } from '@/components/navigation/Wayfinder'
 import { NightSky } from '@/components/sky/NightSky'
+import { SkyTouch } from '@/components/sky/SkyTouch'
 import { WorkExperience } from '@/components/work/WorkExperience'
 import { openLinkedSection } from '@/hooks/goToSection'
 import { useActiveSection } from '@/hooks/useActiveSection'
@@ -22,6 +23,7 @@ export function App() {
         <CurrentlySection active={section === 'currently'} near={section !== 'about'} />
         <ContactSection />
       </main>
+      <SkyTouch active={section === 'about' || section === 'contact'} />
       <Wayfinder active={section} />
     </ThemeController>
   )

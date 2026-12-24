@@ -13,6 +13,10 @@
   isolation: isolate;
   /* 0 = high above the landing page, 1 = low over the bay on Contact. */
   --drop: 0;
+  /* Height of the landscape in front, and the spot above it where the sun stands. */
+  --scene: max(32.03cqw, var(--scene-share) * 1cqh);
+  --sun-x: calc(72cqw - 0.0625 * var(--scene));
+  --sun-y: calc(100cqh - 0.67 * var(--scene));
   transition:
     --day var(--sunrise),
     --drop 1.6s var(--ease-out);
@@ -36,7 +40,11 @@
 }
 .sky__day {
   opacity: var(--day);
-  background: linear-gradient(180deg, #6f97b5 0%, #96b4c8 32%, #bccdd6 56%, #d5dcdc 74%, #dfe1dc 100%);
+  /* The picture is 2560 by 1500 with the sun at 70%, 62%; that spot goes on ours. */
+  --tall: max(62.2cqw, 122cqh);
+  --wide: calc(var(--tall) * 1.7067);
+  background: #efc99b url('../assets/scenery/sky-day.webp') calc(var(--sun-x) - var(--wide) * 0.7)
+    calc(var(--sun-y) - var(--tall) * 0.62) / var(--wide) var(--tall) no-repeat;
 }
 .sky__twilight {
   opacity: calc(var(--dusk) * 0.9);
@@ -82,9 +90,10 @@
 /* Moon and sun */
 .orb {
   --size: clamp(84px, 15cqmin, 136px);
-  --x: calc(77cqw + (47cqw - 77cqw) * var(--day));
-  --y: calc(23cqh - 9cqh * var(--day) - 9cqh * var(--dusk));
-  /* Over the bay it sets, then rises again as the other light. */
+  /* Either light sets behind the scene before the other one rises. */
+  --x: calc(77cqw + (var(--sun-x) - 77cqw) * var(--day));
+  --high: 23cqh;
+  --y: calc(var(--high) + (var(--sun-y) - var(--high)) * var(--day) + 44cqh * var(--dusk));
   --low-x: 72cqw;
   --low-y: calc((var(--horizon) - 13) * 1cqh + 30cqh * var(--dusk));
   position: absolute;
@@ -117,7 +126,7 @@
   height: 100%;
 }
 .orb__moon {
-  opacity: clamp(0, calc(1.6 - var(--day) * 2.6), 1);
+  opacity: clamp(0, calc(6.5 - var(--day) * 12), 1);
 }
 /* A sun seen through haze has no hard edge, just a burnt-out centre. */
 .orb__sun {
@@ -125,14 +134,14 @@
   width: auto;
   height: auto;
   border-radius: 50%;
-  opacity: clamp(0, calc((var(--day) - 0.18) * 2.2), 1);
-  background: radial-gradient(closest-side, #fffdf6 0 52%, rgb(255 247 224 / 0.75) 62%, rgb(255 238 200 / 0.28) 80%, transparent 100%);
+  opacity: clamp(0, calc((var(--day) - 0.46) * 12), 1);
+  background: radial-gradient(closest-side, #fffdf4 0 50%, rgb(255 244 214 / 0.8) 60%, rgb(255 226 168 / 0.32) 78%, transparent 100%);
 }
 .orb__glow {
   position: absolute;
   inset: -230%;
   border-radius: 50%;
-  --glow: color-mix(in oklab, #b4c4d8, #fff0cf calc(var(--day) * 100%));
+  --glow: color-mix(in oklab, #b4c4d8, #ffd998 calc(var(--day) * 100%));
   background: radial-gradient(
     closest-side,
     rgb(from var(--glow) r g b / 0.42) 14%,
@@ -143,23 +152,6 @@
   );
   opacity: calc(0.62 + 0.38 * var(--day));
 }
-.orb__hint {
-  position: absolute;
-  top: 50%;
-  left: calc(100% + 1rem);
-  translate: 0 -50%;
-  color: var(--ink);
-  font-size: 0.875rem;
-  font-weight: 450;
-  white-space: nowrap;
-  opacity: calc(0.8 * (1 - var(--drop)) * (1 - var(--dusk)));
-}
-.orb:is(:hover, :focus-visible) .orb__hint {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.35em;
-}
-
 /* Clouds: textures drift on the compositor only. */
 .cloud-bank {
   position: absolute;
@@ -175,14 +167,14 @@
 }
 .cloud-bank--high {
   --night-cloud: 0.09;
-  --day-cloud: 0.5;
+  --day-cloud: 0.16;
   top: -4%;
   height: 46%;
   animation-duration: 520s;
 }
 .cloud-bank--low {
   --night-cloud: 0.1;
-  --day-cloud: 0.6;
+  --day-cloud: 0.1;
   top: 26%;
   height: 36%;
   animation-duration: 340s;
@@ -197,21 +189,25 @@
   animation-play-state: paused;
 }
 
-@media (max-width: 899px) {
-  .orb__hint {
-    top: calc(100% + 0.7rem);
-    left: 50%;
-    translate: -50% 0;
-  }
-}
 @media (max-width: 899px) and (min-height: 501px) {
   .orb {
     --low-x: 50cqw;
-    --low-y: calc((var(--horizon) + 2) * 1cqh + 24cqh * var(--dusk));
+    --high: 13cqh;
+    --low-y: calc((var(--horizon) - 7) * 1cqh + 30cqh * var(--dusk));
   }
 }
 @media (max-width: 700px) {
   .cloud-bank {
     width: 500%;
   }
+}
+
+/* Stars and birds set off by clicks, above the scenery and out of the way. */
+.sky-touch {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }

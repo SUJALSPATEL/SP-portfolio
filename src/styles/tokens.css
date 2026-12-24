@@ -44,6 +44,8 @@
 
   /* Sea horizon behind Contact, in percent of the viewport height. */
   --horizon: 64;
+  /* Least height of the landscape on About, in percent of the viewport height. */
+  --scene-share: 46;
   color-scheme: dark;
 }
 
@@ -56,7 +58,7 @@
   --line-strong: rgb(24 34 48 / 0.34);
   --ink: #17202c;
   --ink-soft: #465362;
-  --accent: #82551f;
+  --accent: #6a4212;
   --accent-fill: #1c2837;
   --accent-fill-hover: #2a3a4e;
   --on-accent: #f6f2ea;
@@ -86,6 +88,7 @@
 @media (max-width: 899px) and (min-height: 501px) {
   :root {
     --horizon: 72;
+    --scene-share: 40;
   }
 }
 /* Phones on their side */

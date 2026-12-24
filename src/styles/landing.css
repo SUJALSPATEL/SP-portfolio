@@ -3,7 +3,7 @@
   pointer-events: none;
 }
 .landing {
-  --scene-height: max(32.03vw, 46svh);
+  --scene-height: max(32.03vw, var(--scene-share) * 1svh);
   display: grid;
   overflow: hidden;
 }
@@ -81,8 +81,10 @@
 }
 
 @media (max-width: 899px) and (min-height: 501px) {
+  /* Between the moon above and the sun below, so both can be tapped. */
   .landing__copy {
-    padding: 31svh 1.5rem calc(var(--scene-height) * 0.62);
+    align-self: start;
+    padding: 22svh 1.5rem calc(var(--scene-height) * 0.62);
   }
   .landing__name {
     font-size: clamp(3rem, 13.5vw, 5.5rem);
@@ -94,8 +96,19 @@
 /* Phones on their side */
 @media (max-height: 500px) {
   .landing__copy {
-    align-self: center;
+    isolation: isolate;
+    align-self: stretch;
+    align-content: center;
     padding: 1rem 7rem 1rem 1.5rem;
+  }
+  /* The mountains rise behind the text here, so by day haze lies over them. */
+  [data-theme='light'] .landing__copy::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(90deg, rgb(238 229 210 / 0.78) 38%, transparent 66%);
+    mask: linear-gradient(transparent, #000 35% 62%, transparent 84%);
   }
   .landing__name {
     font-size: 2.9rem;
