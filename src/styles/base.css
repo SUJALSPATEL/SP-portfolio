@@ -1,0 +1,75 @@
+@layer base {
+  html {
+    background: var(--ground);
+    scroll-snap-type: y proximity;
+    scrollbar-color: var(--panel-line) var(--ground);
+    scrollbar-width: thin;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+    color: var(--ink);
+    background: var(--ground);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    transition:
+      color 1.4s ease,
+      background-color 1.4s ease;
+  }
+
+  ::selection {
+    background: var(--go);
+    color: var(--on-go);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 4px;
+  }
+
+  section:focus {
+    outline: none;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  a,
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.scene {
+  position: relative;
+  min-height: 100svh;
+  scroll-snap-align: start;
+}
+
+.display {
+  font-family: var(--font-display);
+  font-stretch: 122%;
+  font-weight: 820;
+  letter-spacing: -0.02em;
+  line-height: 0.92;
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .daylight {
+    transition-duration: 0.01s;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

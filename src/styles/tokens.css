@@ -1,0 +1,65 @@
+/*
+ * One number drives the whole day/night change. `--day` runs from 0 (night)
+ * to 1 (day); scenery mixes its colours from it. It is set on `.daylight`
+ * scopes rather than on <html> so the map and text never restyle per frame.
+ */
+@property --day {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+:root {
+  --sunrise: 2.8s cubic-bezier(0.45, 0.05, 0.25, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --ground: #0a1130;
+  --ink: #eef1ff;
+  --ink-soft: #b9c3ea;
+  --panel: #101a45;
+  --panel-line: #3a4a8c;
+  --lamp: #ffc873;
+  --go: #ff5c93;
+  --go-strong: #ff83ad;
+  --on-go: #1a0a24;
+  --focus: #ffc873;
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --ground: #d6e8f2;
+  --ink: #0e1c48;
+  --ink-soft: #34467a;
+  --panel: #f7fbff;
+  --panel-line: #9db6d8;
+  --lamp: #a65a00;
+  --go: #ff5c93;
+  --go-strong: #ff7aa8;
+  --on-go: #1a0a24;
+  --focus: #0e1c48;
+  color-scheme: light;
+}
+
+.daylight {
+  --day: 0;
+  --mix: calc(var(--day) * 100%);
+  /* A bell that peaks halfway: twilight, and the arc of the moon's path. */
+  --dusk: calc(4 * var(--day) * (1 - var(--day)));
+  transition: --day var(--sunrise);
+}
+:root[data-theme='light'] .daylight {
+  --day: 1;
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-panel: var(--panel);
+  --color-panel-line: var(--panel-line);
+  --color-lamp: var(--lamp);
+  --color-go: var(--go);
+  --color-on-go: var(--on-go);
+  --font-display: 'Anybody Variable', 'Arial Narrow', sans-serif;
+  --font-sans: 'Overpass Variable', 'Segoe UI', sans-serif;
+}
