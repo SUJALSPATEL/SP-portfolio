@@ -1,9 +1,10 @@
 /*
- * The map room is dark at any time of day, in neutral greys so the map's own
+ * The map room, and the road leading out of it, are dark at any time of day, in neutral greys so the map's own
  * greys look neutral too. The section navigation joins in while it is here.
  */
 .work,
-.wayfinder[data-active='work'] {
+.currently,
+.wayfinder:is([data-active='work'], [data-active='currently']) {
   --ground: #0b0b0a;
   --ground-raised: #121211;
   --surface: #1a1a19;
@@ -83,8 +84,14 @@
   overflow: hidden;
   border-radius: inherit;
 }
+.map-sharp {
+  position: absolute;
+  inset: 0;
+  will-change: opacity;
+}
 .map-sheet,
-.map-detail {
+.map-detail,
+.map-focus {
   position: absolute;
   top: 0;
   left: 0;
@@ -92,6 +99,9 @@
   opacity: 0;
   transform-origin: 0 0;
   will-change: transform;
+}
+.map-focus {
+  will-change: transform, opacity;
 }
 .map-detail {
   width: 100%;
@@ -106,6 +116,10 @@
   opacity: 0;
   transition: none;
 }
+/* Zoomed in it still covers the screen, so it can leave gently. */
+.map-detail[data-stale='near'] {
+  transition: opacity 0.35s ease;
+}
 /* Closes in around the edges while the camera is out of focus. */
 .map-haze {
   position: absolute;
@@ -115,19 +129,38 @@
   pointer-events: none;
 }
 
+/* Drawn once in advance, see Rehearsal.tsx: just above nothing, so it is not skipped. */
+.rehearsal {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0.004;
+  pointer-events: none;
+}
+[data-rehearsing] :is(.map-focus, .map-haze) {
+  opacity: 0.004 !important;
+}
+[data-rehearsing] .map-sharp {
+  opacity: 0.996 !important;
+}
+
 /* Lettering */
 .map-labels {
   position: absolute;
   inset: 0;
   --letter: #f1efe9;
   --halo: rgb(10 10 9 / 0.9);
-  transition: opacity 0.35s ease;
+  transition:
+    opacity 0.35s ease,
+    visibility 0.35s;
 }
 /* Names would only flicker by while the camera is switching. */
 [data-phase='lifting'] .map-labels,
 [data-phase='crossing'] .map-labels,
 [data-phase='dropping'] .map-labels {
   opacity: 0;
+  visibility: hidden;
 }
 .map-labels > span {
   position: absolute;
@@ -194,18 +227,6 @@
   height: 100%;
   pointer-events: none;
 }
-.route path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.route__casing {
-  stroke: #0b0b0a;
-}
-.route__line {
-  stroke: #efb65f;
-}
-
 .marker {
   --badge: #0f0f0e;
   --glyph: #f1efe9;
@@ -332,10 +353,13 @@
 }
 /* During a switch only the destination stays marked, once it is in sight. */
 .marker {
-  transition: opacity 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    visibility 0.3s;
 }
 :is([data-phase='lifting'], [data-phase='crossing'], [data-phase='dropping']) .marker:is(:not([data-state='target']), [data-outside]) {
   opacity: 0;
+  visibility: hidden;
 }
 .marker[aria-disabled] {
   cursor: default;
@@ -538,6 +562,10 @@
 .map-legend,
 .map-credit {
   transition: opacity 0.3s;
+}
+/* Names and scale are only brought up to date on landing, just after the card opens. */
+[data-phase='open'] :is(.map-labels, .map-legend) {
+  transition-delay: 0.45s;
 }
 /* Everything but the city steps aside for the switch. */
 :is([data-phase='lifting'], [data-phase='crossing'], [data-phase='dropping']) :is(.map-controls, .map-legend, .map-credit),

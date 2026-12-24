@@ -24,16 +24,6 @@ export function boundsOf(points: Polyline): Bounds {
   return { minX, minY, maxX, maxY }
 }
 
-const round = (value: number) => Math.round(value * 10) / 10
-
-export function toPath(points: Polyline): string {
-  let d = ''
-  points.forEach(([x, y], index) => {
-    d += `${index ? 'L' : 'M'}${round(x)} ${round(y)}`
-  })
-  return d
-}
-
 /** Distance measurements along a polyline, for moving something down a road. */
 export interface MeasuredLine {
   points: Polyline
@@ -63,6 +53,12 @@ export function pointAt({ points, lengths, total }: MeasuredLine, travelled: num
   const span = lengths[high]! - lengths[low]!
   const t = span ? (target - lengths[low]!) / span : 0
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+}
+
+/** The points of the line between two distances along it. */
+export function stretchOf(line: MeasuredLine, start: number, end: number): Point[] {
+  const between = line.points.filter((_, index) => line.lengths[index]! > start && line.lengths[index]! < end)
+  return [pointAt(line, start), ...between, pointAt(line, end)]
 }
 
 /** Heading in degrees, looking a little either side so corners turn smoothly. */

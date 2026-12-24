@@ -11,6 +11,7 @@ import { MapLegend } from './MapLegend'
 import { PlayerMarker } from './PlayerMarker'
 import { ProjectDetailCard } from './ProjectDetailCard'
 import { ProjectMarker } from './ProjectMarker'
+import { Rehearsal } from './Rehearsal'
 import { RouteAnimator } from './RouteAnimator'
 import { useJourney } from './useJourney'
 
@@ -44,11 +45,32 @@ export function WorkExperience({ active }: { active: boolean }) {
     const [x, y] = nodes[START_NODE]
     camera.set({ x, y, k: OPENING_ZOOM })
   }, [camera])
+  // Once the page has stopped scrolling here: rehearse, then pull out.
+  const [rehearsing, setRehearsing] = useState(false)
   useEffect(() => {
     if (!active || opened.current) return
-    opened.current = true
-    if (camera.view.k > camera.minZoom * 1.05) void camera.flyTo(camera.overview(), 1900)
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let settled = 0
+    const settle = () => {
+      window.clearTimeout(settled)
+      settled = window.setTimeout(() => {
+        window.removeEventListener('scroll', settle)
+        opened.current = true
+        if (calm) camera.set(camera.overview())
+        else setRehearsing(true)
+      }, 90)
+    }
+    settle()
+    window.addEventListener('scroll', settle, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', settle)
+      window.clearTimeout(settled)
+    }
   }, [active, camera])
+  const pullOut = useCallback(() => {
+    setRehearsing(false)
+    if (camera.view.k > camera.minZoom * 1.05) void camera.flyTo(camera.overview(), 1900)
+  }, [camera])
 
   const showOverview = useCallback(() => void camera.flyTo(camera.overview(), 900), [camera])
   const goToPlayer = useCallback(() => {
@@ -92,7 +114,7 @@ export function WorkExperience({ active }: { active: boolean }) {
 
   return (
     <section id="work" className="scene work" tabIndex={-1} aria-labelledby="work-title">
-      <div className="work__frame" data-phase={phase}>
+      <div className="work__frame" data-phase={phase} data-rehearsing={rehearsing || undefined}>
         <div className="work__map" inert={open}>
           <InteractiveMap
             active={active}
@@ -127,6 +149,7 @@ export function WorkExperience({ active }: { active: boolean }) {
             </a>
           </p>
         </div>
+        {rehearsing && <Rehearsal content={CONTENT} onDone={pullOut} />}
         <ProjectDetailCard project={open ? selected : null} onClose={close} />
       </div>
 

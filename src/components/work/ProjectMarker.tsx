@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef } from 'react'
 import type { Project } from '@/content/projects'
-import type { MapCamera } from '@/map/camera'
+import type { MapCamera, View, Viewport } from '@/map/camera'
 import { nodes, type NodeId } from '@/map/roads'
 import { hasSidePanel } from './layout'
 import { ProjectGlyph } from './ProjectGlyph'
@@ -16,7 +16,9 @@ interface ProjectMarkerProps {
   state: MarkerState
   highlighted: boolean
   disabled: boolean
-  onSelect: (project: Project) => void
+  onSelect?: (project: Project) => void
+  /** Only there to be drawn: no id, so it cannot be mistaken for the real one. */
+  decorative?: boolean
 }
 
 /**
@@ -30,6 +32,7 @@ export const ProjectMarker = memo(function ProjectMarker({
   highlighted,
   disabled,
   onSelect,
+  decorative,
 }: ProjectMarkerProps) {
   const element = useRef<HTMLButtonElement>(null)
 
@@ -38,7 +41,7 @@ export const ProjectMarker = memo(function ProjectMarker({
 
   useEffect(() => {
     const [x, y] = nodes[project.nodeId as NodeId]
-    return camera.subscribe((_, { width, height }) => {
+    const place = (_: View, { width, height }: Viewport) => {
       const marker = element.current!
       const at = camera.toScreen(x, y)
       // Waiting pins stay clear of the panel that lists the projects.
@@ -50,21 +53,22 @@ export const ProjectMarker = memo(function ProjectMarker({
       marker.toggleAttribute('data-outside', outside)
       // Keep the hover label inside the frame.
       marker.dataset.side = sx > width - 130 ? 'left' : sx < 130 ? 'right' : 'top'
-    })
-  }, [camera, project.nodeId, besidePanel])
+    }
+    return camera.subscribe(place, { always: state === 'target' })
+  }, [camera, project.nodeId, besidePanel, state])
 
   return (
     <button
       ref={element}
       type="button"
-      id={`marker-${project.id}`}
+      id={decorative ? undefined : `marker-${project.id}`}
       className="marker"
       data-state={state}
       data-highlighted={highlighted || undefined}
       aria-label={`${project.name}, ${project.district}${state === 'here' ? ' (you are here)' : ''}`}
       aria-disabled={disabled || undefined}
       onClick={() => {
-        if (!disabled) onSelect(project)
+        if (!disabled) onSelect?.(project)
       }}
     >
       <span className="marker__pin">

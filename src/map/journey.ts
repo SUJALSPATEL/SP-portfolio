@@ -1,6 +1,7 @@
-import { easeInOut, type MapCamera, type View } from './camera'
+import type { MapCamera, View } from './camera'
 import { boundsOf, headingAt, measure, pointAt, type MeasuredLine } from './geometry'
 import { findRoute, nodes, START_NODE, type NodeId } from './roads'
+import { blend, planTrip, smooth, tripZooms } from './trip'
 
 export type JourneyPhase = 'idle' | 'lifting' | 'crossing' | 'dropping' | 'open'
 
@@ -9,7 +10,7 @@ export interface JourneyFrame {
   player: { x: number; y: number; heading: number }
   /** The visible stretch of route, as distances along the line. */
   route: { line: MeasuredLine; start: number; end: number } | null
-  /** How far out of focus the map is, in screen pixels. */
+  /** How far out of focus the map is: 0 sharp, 1 soft, 2 fully. */
   blur: number
 }
 
@@ -17,65 +18,22 @@ export interface JourneyOptions {
   camera: MapCamera
   onPhase: (phase: JourneyPhase) => void
   prefersReducedMotion: () => boolean
+  /** Runs everything this many times faster. */
+  pace?: number
   /** Screen offset from the viewport centre where a destination should rest. */
   restingOffset: () => { x: number; y: number }
 }
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
-
-/** A camera snap: most of the way at once, then a slow drift until the next one. */
-export const snap = (t: number) => (t >= 1 ? 1 : 0.93 * ((1 - 2 ** (-11 * t)) / (1 - 2 ** -11)) + 0.07 * t)
-
-export interface Shot {
-  /** Zoom at the end of the shot. */
-  k: number
-  duration: number
-  /** Blur the shot settles at, and the extra smear while it is moving fast. */
-  blur: number
-  kick: number
-}
-
-export interface SwitchPlan {
-  /** Down onto the visitor, then up and away in three snaps. */
-  dive: Shot
-  lift: Shot[]
-  /** Across the city, high up and out of focus. */
-  cross: Shot
-  /** Down onto the destination in three snaps, the last one into focus. */
-  drop: Shot[]
-}
-
-const STEPS = 3
-const HAZE = 6
-
-/** Works out the shots for a trip that spans `distance` units on the map. */
-export function planSwitch(distance: number, minZoom: number, viewportWidth: number): SwitchPlan {
-  const close = clamp(minZoom * 4, 1.8, 2.6)
-  // High enough to see the whole move, but with room left to travel across.
-  const floor = minZoom * 1.2
-  const top = clamp((viewportWidth * 0.5) / Math.max(1, distance), floor, Math.max(floor, close / 2.2))
-  const rest = Math.max(1.5, top * 1.6)
-  const between = (from: number, to: number, step: number) => from * (to / from) ** (step / STEPS)
-  const steps = [1, 2, 3]
-  return {
-    dive: { k: close, duration: 460, blur: 0, kick: 3 },
-    lift: steps.map((i) => ({ k: between(close, top, i), duration: 400, blur: (HAZE * i) / STEPS, kick: 4 })),
-    cross: { k: top, duration: clamp(850 + distance * 0.4, 1000, 1600), blur: HAZE, kick: 0 },
-    drop: steps.map((i) => ({
-      k: between(top, rest, i),
-      duration: i === STEPS ? 760 : 400,
-      blur: HAZE * (1 - i / STEPS),
-      kick: i === STEPS ? 2.5 : 4,
-    })),
-  }
-}
+const LONGEST_FRAME = 34
+/** By now the old close-up has faded, so the one for the destination may replace it. */
+const EXPECT_AFTER = 700
 
 /**
  * Runs one trip from the visitor's position to a project, as a character
  * switch: rise above the city, cross it, come down on the other side. The
- * visitor follows real streets underneath. Like the camera, it publishes
- * frames to subscribers and only tells React when the phase changes.
+ * camera's path is planned in `trip.ts`; the visitor follows real streets
+ * underneath. Like the camera, it publishes frames to subscribers and only
+ * tells React when the phase changes.
  */
 export class Journey {
   frame: JourneyFrame
@@ -127,52 +85,77 @@ export class Journey {
       return
     }
 
-    const plan = planSwitch(line?.total ?? 1, camera.minZoom, camera.viewport.width)
-    if (line) {
-      onPhase('lifting')
-      // The route is drawn while the camera rises.
-      const plotting = plan.lift.length
-      if (camera.view.k < plan.dive.k * 0.75) await this.#shoot(plan.dive, () => this.#above(plan.dive.k), current)
-      for (const [index, shot] of plan.lift.entries()) {
-        await this.#shoot(shot, () => this.#above(shot.k), current, (t) => {
-          this.#publish({ route: { line, start: 0, end: ((index + easeInOut(t)) / plotting) * line.total } })
-        })
-      }
-      if (!current()) return
-
-      onPhase('crossing')
-      camera.expect(this.#above(plan.drop.at(-1)!.k, 1, nodes[destination as NodeId]))
-      let heading = this.frame.player.heading
-      await this.#shoot(
-        plan.cross,
-        () => this.#above(plan.cross.k, 0, nodes[destination as NodeId]),
-        current,
-        (t) => {
-          const travelled = easeInOut(t) * line.total
-          const [x, y] = pointAt(line, travelled)
-          const wanted = headingAt(line, travelled)
-          heading += ((((wanted - heading) % 360) + 540) % 360 - 180) * 0.22
-          this.#publish({ player: { x, y, heading }, route: { line, start: travelled, end: line.total } })
-        },
-        easeInOut,
-      )
-      if (!current()) return
-      this.#arrive(destination, line)
-    } else camera.expect(this.#above(plan.drop.at(-1)!.k, 1))
-
-    onPhase('dropping')
-    this.#following = true
-    let opened = false
-    for (const [index, shot] of plan.drop.entries()) {
-      const last = index === plan.drop.length - 1
-      const share = (index + 1) / plan.drop.length
-      await this.#shoot(shot, () => this.#above(shot.k, share), current, (t) => {
-        // The card meets the camera as it comes to rest.
-        if (!last || opened || t < 0.42) return
-        opened = true
-        onPhase('open')
-      })
+    const { width } = camera.viewport
+    const zooms = tripZooms(line?.total ?? 1, camera.minZoom, width)
+    const rest = camera.fitWithin(this.#above(zooms.rest, 1, nodes[destination as NodeId]))
+    if (!line) {
+      // Already there: just move back in.
+      onPhase('dropping')
+      const from = camera.view
+      await this.#animate(1200, (time) => current() && this.#look(blend(from, rest, smooth(time / 1200))))
+      if (current()) onPhase('open')
+      return
     }
+
+    const trip = planTrip(
+      {
+        start: camera.view,
+        close: camera.fitWithin(this.#above(zooms.close)),
+        above: camera.fitWithin(this.#above(zooms.high)),
+        over: camera.fitWithin(this.#above(zooms.high, 0, nodes[destination as NodeId])),
+        rest,
+      },
+      line.total,
+    )
+    let phase: JourneyPhase = 'idle'
+    const enter = (next: JourneyPhase) => {
+      if (next !== phase) onPhase((phase = next))
+    }
+    let heading = this.frame.player.heading
+    let last = 0
+    let landingFrom: View | null = null
+
+    let expected = false
+    camera.hush(true)
+    await this.#animate(trip.duration, (time) => {
+      if (!current()) return
+      const travelled = trip.travelled(time) * line.total
+      const [x, y] = pointAt(line, travelled)
+      if (travelled > 0) {
+        // Turns gradually, at the same pace on any display.
+        const turn = ((((headingAt(line, travelled) - heading) % 360) + 540) % 360) - 180
+        heading += turn * (1 - Math.exp((last - time) / 75))
+      }
+      last = time
+      if (!expected && time > EXPECT_AFTER) {
+        expected = true
+        camera.expect(rest)
+      }
+      const moving = travelled < line.total
+      this.#publish({
+        player: { x, y, heading },
+        route: moving ? { line, start: travelled, end: trip.drawn(time) * line.total } : null,
+        blur: trip.blur(time),
+      })
+      if (this.#following) this.#look(trip.view(time))
+      else if (time >= trip.crossing[1]) {
+        // The visitor moved the map themselves: bring them in from wherever they are.
+        landingFrom ??= camera.view
+        this.#look(blend(landingFrom, rest, smooth((time - trip.crossing[1]) / (trip.duration - trip.crossing[1]))))
+      }
+
+      if (time < trip.crossing[0]) enter('lifting')
+      else if (time < trip.crossing[1]) {
+        enter('crossing')
+      } else if (time < trip.arrival) {
+        this.#node = destination
+        enter('dropping')
+      } else {
+        this.#node = destination
+        enter('open')
+      }
+    })
+    camera.hush(false)
   }
 
   /** Jumps to the end of the current trip. */
@@ -188,7 +171,8 @@ export class Journey {
 
   close() {
     this.#run++
-    this.#publish({ blur: 0 })
+    this.options.camera.hush(false)
+    this.#publish({ blur: 0, route: null })
     this.options.onPhase('idle')
   }
 
@@ -213,30 +197,9 @@ export class Journey {
     this.#publish({ player: { x, y, heading: headingAt(line, line.total) }, route: null })
   }
 
-  /** One camera move, from wherever the camera is now. */
-  #shoot(
-    shot: Shot,
-    target: () => View,
-    current: () => boolean,
-    during?: (t: number) => void,
-    ease: (t: number) => number = snap,
-  ) {
-    if (!current()) return Promise.resolve()
-    const { camera } = this.options
-    const from = camera.view
-    const to = camera.fitWithin(target())
-    const sharpness = this.frame.blur
-    return this.#animate(shot.duration, (t) => {
-      if (!current()) return
-      if (this.#following) {
-        const w = ease(t)
-        camera.stop()
-        camera.set({ x: lerp(from.x, to.x, w), y: lerp(from.y, to.y, w), k: from.k * (to.k / from.k) ** w })
-      }
-      const smear = t < 0.1 ? t / 0.1 : ((1 - t) / 0.9) ** 3
-      this.#publish({ blur: lerp(sharpness, shot.blur, t) + shot.kick * smear })
-      during?.(t)
-    })
+  #look(view: View) {
+    this.options.camera.stop()
+    this.options.camera.set(view)
   }
 
   #publish(change: Partial<JourneyFrame>) {
@@ -244,22 +207,29 @@ export class Journey {
     for (const listener of this.#listeners) listener(this.frame)
   }
 
-  /** Calls `step` with 0..1 each frame. Resolves at the end, or when skipped. */
-  #animate(duration: number, step: (t: number) => void) {
+  /**
+   * Calls `step` each frame with the milliseconds so far. Resolves at the end,
+   * or when skipped. A slow frame only counts as `LONGEST_FRAME`, so a hiccup
+   * holds the picture for a moment instead of making it jump.
+   */
+  #animate(duration: number, step: (time: number) => void) {
     return new Promise<void>((resolve) => {
-      const start = performance.now()
+      const { pace = 1 } = this.options
+      let last = performance.now()
+      let time = 0
       const finish = () => {
         cancelAnimationFrame(this.#raf)
         this.#finish = null
-        step(1)
+        step(duration)
         resolve()
       }
       if (this.#skipped) return finish()
       this.#finish = finish
       const tick = (now: number) => {
-        const t = Math.max(0, now - start) / duration
-        if (t >= 1) return finish()
-        step(t)
+        time += Math.min(LONGEST_FRAME, Math.max(0, now - last)) * pace
+        last = now
+        if (time >= duration) return finish()
+        step(time)
         this.#raf = requestAnimationFrame(tick)
       }
       cancelAnimationFrame(this.#raf)

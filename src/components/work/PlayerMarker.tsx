@@ -14,7 +14,7 @@ export function PlayerMarker({ camera, journey }: { camera: MapCamera; journey: 
       marker.current!.style.transform = `translate3d(${at.x.toFixed(2)}px, ${at.y.toFixed(2)}px, 0)`
       arrow.current!.style.transform = `rotate(${(heading + 90).toFixed(1)}deg)`
     }
-    const stopCamera = camera.subscribe(place)
+    const stopCamera = camera.subscribe(place, { always: true })
     const stopJourney = journey.subscribe(place)
     return () => {
       stopCamera()

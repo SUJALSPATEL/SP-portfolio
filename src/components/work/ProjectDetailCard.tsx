@@ -31,17 +31,25 @@ export function ProjectDetailCard({ project, onClose }: ProjectDetailCardProps) 
   )
 }
 
-function CardBody({ project, onClose }: { project: Project; onClose: () => void }) {
+interface CardBodyProps {
+  project: Project
+  onClose?: () => void
+  /** Only there to be drawn: takes no focus and is not a dialog. */
+  decorative?: boolean
+}
+
+export function CardBody({ project, onClose, decorative = false }: CardBodyProps) {
   const card = useRef<HTMLElement>(null)
 
-  useEffect(() => card.current?.focus({ preventScroll: true }), [])
+  useEffect(() => {
+    if (!decorative) card.current?.focus({ preventScroll: true })
+  }, [decorative])
 
   return (
     <article
       ref={card}
       className="place-card__sheet"
-      role="dialog"
-      aria-labelledby="place-name"
+      {...(!decorative && { role: 'dialog', 'aria-labelledby': 'place-name' })}
       tabIndex={-1}
     >
       <button type="button" className="place-card__close" onClick={onClose}>
@@ -54,7 +62,7 @@ function CardBody({ project, onClose }: { project: Project; onClose: () => void 
           <ProjectGlyph name={project.glyph} />
         </span>
         <div>
-          <h3 id="place-name">{project.name}</h3>
+          <h3 id={decorative ? undefined : 'place-name'}>{project.name}</h3>
           <p>
             {project.district}
             {project.status && <span className="place-card__status">{project.status}</span>}

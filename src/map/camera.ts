@@ -48,7 +48,8 @@ export class MapCamera {
   #motion: Motion | null = null
   #frame = 0
   #last = 0
-  #listeners = new Set<(view: View, viewport: Viewport) => void>()
+  #listeners = new Map<(view: View, viewport: Viewport) => void, { always: boolean }>()
+  #hushed = false
   #expecting = new Set<(view: View) => void>()
 
   constructor(
@@ -56,10 +57,27 @@ export class MapCamera {
     private readonly content: Bounds,
   ) {}
 
-  subscribe(listener: (view: View, viewport: Viewport) => void) {
-    this.#listeners.add(listener)
+  /** With `always`, the listener keeps up even while the camera is hushed. */
+  subscribe(listener: (view: View, viewport: Viewport) => void, { always = false } = {}) {
+    this.#listeners.set(listener, { always })
     listener(this.view, this.viewport)
     return () => void this.#listeners.delete(listener)
+  }
+
+  /**
+   * During a trip most of the map's furniture is out of sight. Hushing leaves
+   * it alone until the camera has arrived, which keeps every frame short.
+   */
+  hush(on: boolean) {
+    if (this.#hushed === on) return
+    this.#hushed = on
+    if (!on) this.#notify()
+  }
+
+  #notify() {
+    for (const [listener, { always }] of this.#listeners) {
+      if (always || !this.#hushed) listener(this.view, this.viewport)
+    }
   }
 
   /** Announces where a scripted move will end, so that view can be painted early. */
@@ -101,7 +119,7 @@ export class MapCamera {
 
   set(view: View) {
     this.view = this.#constrain(view)
-    for (const listener of this.#listeners) listener(this.view, this.viewport)
+    this.#notify()
   }
 
   /** What `view` becomes once zoom limits and sheet edges are applied. */

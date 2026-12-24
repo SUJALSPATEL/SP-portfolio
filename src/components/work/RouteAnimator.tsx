@@ -1,58 +1,77 @@
 import { useEffect, useRef } from 'react'
 import type { MapCamera } from '@/map/camera'
-import { toPath, type MeasuredLine } from '@/map/geometry'
+import { stretchOf } from '@/map/geometry'
 import type { Journey } from '@/map/journey'
 
-/** Line widths in screen pixels, so the route reads the same at every zoom. */
-const WIDTHS = [8, 4.5]
+/** Edge and surface. Widths are screen pixels, so the route reads the same at every zoom. */
+const STROKES = [
+  { width: 8, colour: '#0b0b0a' },
+  { width: 4.5, colour: '#efb65f' },
+]
 
 /**
  * Draws the planned route on top of the streets. It grows out from the
  * visitor as the camera rises and is used up behind them on the way.
  */
 export function RouteAnimator({ camera, journey }: { camera: MapCamera; journey: Journey }) {
-  const group = useRef<SVGGElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
-    const element = group.current!
-    const paths = [...element.children] as SVGPathElement[]
-    let drawn: MeasuredLine | null = null
+    const surface = canvas.current!
+    const context = surface.getContext('2d')!
+    let empty = true
+    let due = false
 
-    const stopJourney = journey.subscribe(({ route }) => {
-      element.style.display = route && route.end - route.start > 1 ? '' : 'none'
-      if (!route) return
-      if (route.line !== drawn) {
-        drawn = route.line
-        const d = toPath(route.line.points)
-        for (const path of paths) path.setAttribute('d', d)
+    const draw = () => {
+      due = false
+      const { route } = journey.frame
+      const visible = route && route.end - route.start > 1
+      if (!visible && empty) return
+      const { width, height } = camera.viewport
+      const scale = Math.min(2, window.devicePixelRatio || 1)
+      const [w, h] = [Math.round(width * scale), Math.round(height * scale)]
+      if (surface.width !== w || surface.height !== h) {
+        surface.width = w
+        surface.height = h
       }
-      const dash = `${(route.end - route.start).toFixed(1)} ${(route.line.total * 2).toFixed(1)}`
-      for (const path of paths) {
-        path.style.strokeDasharray = dash
-        path.style.strokeDashoffset = (-route.start).toFixed(1)
-      }
-    })
-    const stopCamera = camera.subscribe(({ x, y, k }, { width, height }) => {
-      element.setAttribute(
-        'transform',
-        `translate(${(width / 2 - x * k).toFixed(2)} ${(height / 2 - y * k).toFixed(2)}) scale(${k.toFixed(5)})`,
-      )
-      paths.forEach((path, index) => {
-        path.style.strokeWidth = (WIDTHS[index]! / k).toFixed(2)
+      context.setTransform(scale, 0, 0, scale, 0, 0)
+      context.clearRect(0, 0, width, height)
+      empty = !visible
+      if (!visible) return
+
+      context.beginPath()
+      let last = { x: Infinity, y: Infinity }
+      const points = stretchOf(route.line, route.start, route.end)
+      points.forEach(([x, y], index) => {
+        const at = camera.toScreen(x, y)
+        // Bends smaller than a pixel only cost time.
+        if (index && index < points.length - 1 && Math.hypot(at.x - last.x, at.y - last.y) < 1.2) return
+        if (index) context.lineTo(at.x, at.y)
+        else context.moveTo(at.x, at.y)
+        last = at
       })
-    })
+      context.lineCap = 'round'
+      context.lineJoin = 'round'
+      for (const { width: thickness, colour } of STROKES) {
+        context.lineWidth = thickness
+        context.strokeStyle = colour
+        context.stroke()
+      }
+    }
+    // The visitor and the camera both move in one frame; draw once for both.
+    const schedule = () => {
+      if (due) return
+      due = true
+      queueMicrotask(draw)
+    }
+
+    const stopJourney = journey.subscribe(schedule)
+    const stopCamera = camera.subscribe(schedule, { always: true })
     return () => {
       stopJourney()
       stopCamera()
     }
   }, [camera, journey])
 
-  return (
-    <svg className="route" aria-hidden>
-      <g ref={group}>
-        <path className="route__casing" />
-        <path className="route__line" />
-      </g>
-    </svg>
-  )
+  return <canvas ref={canvas} className="route" width={0} height={0} aria-hidden />
 }

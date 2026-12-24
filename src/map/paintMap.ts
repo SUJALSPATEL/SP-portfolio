@@ -10,10 +10,13 @@ export interface PaintRequest {
   width: number
   height: number
   scale: number
+  /** Paint on the processor: slower, but it leaves the graphics card to a moving camera. */
+  aside?: boolean
 }
 
 export interface PaintedMessage {
-  layer: PaintRequest['layer']
+  /** Each sheet is followed by two copies of it, slightly and fully out of focus. */
+  layer: PaintRequest['layer'] | 'soft' | 'blurred'
   view: View
   bitmap: ImageBitmap
 }
