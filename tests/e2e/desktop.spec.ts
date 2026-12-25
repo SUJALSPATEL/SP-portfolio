@@ -243,3 +243,38 @@ test('reduced motion skips the camera move but still arrives', async ({ page }) 
   await page.getByRole('button', { name: 'Lumen-ex, Long Beach' }).click()
   await expect(page.getByRole('dialog', { name: 'Lumen-ex' })).toBeVisible({ timeout: 2500 })
 })
+
+/** Where the page is, measured in screens. */
+const screens = (page: Page) => page.evaluate(() => scrollY / innerHeight)
+
+test('the wheel glides from section to section and settles on them', async ({ page }) => {
+  await expect(page.locator('html')).toHaveClass(/lenis/)
+  // Over the middle, so the map passes under the pointer on the way.
+  await page.mouse.move(640, 360)
+  // One notch moves the page a little, and nothing pulls it back.
+  await page.mouse.wheel(0, 90)
+  await expect.poll(() => screens(page)).toBe(0.125)
+  for (let i = 0; i < 4; i++) {
+    await page.mouse.wheel(0, 110)
+    await page.waitForTimeout(60)
+  }
+  // Heading for the map, it comes to rest exactly on it.
+  await expect.poll(() => screens(page)).toBe(1)
+  await expect(page.locator('nav [aria-current]')).toHaveText('Work')
+
+  // Now the wheel belongs to the map, and the page stays where it is.
+  await expect(page.locator('.zoom-level__value')).toHaveText('1.0×', { timeout: 9000 })
+  await page.mouse.wheel(0, -240)
+  await expect(page.locator('.zoom-level__value')).not.toHaveText('1.0×')
+  expect(await screens(page)).toBe(1)
+})
+
+test('keys glide too, and a click on the route line stops exactly at its section', async ({ page }) => {
+  await expect(page.locator('html')).toHaveClass(/lenis/)
+  await page.keyboard.press('PageDown')
+  await expect.poll(() => screens(page)).toBe(1)
+  await page.getByRole('navigation').getByRole('link', { name: 'Contact' }).click()
+  await expect.poll(() => page.evaluate(() => Math.abs(document.getElementById('contact')!.getBoundingClientRect().top))).toBeLessThan(1)
+  await page.keyboard.press('Home')
+  await expect.poll(() => screens(page)).toBe(0)
+})

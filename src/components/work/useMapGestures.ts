@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react'
+import { pageHasWheel } from '@/hooks/smoothScroll'
 import type { MapCamera } from '@/map/camera'
 
 const DRAG_THRESHOLD = 5
@@ -9,7 +10,7 @@ export const ZOOM_STEP = 1.6
 /**
  * Pointer, wheel and keyboard control of the camera. Listeners are attached
  * natively because wheel events must be cancellable: over the map the wheel
- * zooms, everywhere else the page scrolls as usual.
+ * zooms, unless the page is still being scrolled past it.
  */
 export function useMapGestures(
   stage: RefObject<HTMLElement | null>,
@@ -99,6 +100,7 @@ export function useMapGestures(
     }
 
     const onWheel = (event: WheelEvent) => {
+      if (pageHasWheel(event)) return
       event.preventDefault()
       const unit = event.deltaMode === 1 ? 30 : event.deltaMode === 2 ? 400 : 1
       // Trackpad pinches arrive as small ctrl+wheel deltas and need a boost.

@@ -49,6 +49,7 @@ export function CardBody({ project, onClose, decorative = false }: CardBodyProps
     <article
       ref={card}
       className="place-card__sheet"
+      data-lenis-prevent-wheel
       {...(!decorative && { role: 'dialog', 'aria-labelledby': 'place-name' })}
       tabIndex={-1}
     >

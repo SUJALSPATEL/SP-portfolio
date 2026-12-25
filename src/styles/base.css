@@ -5,6 +5,10 @@
     scrollbar-color: var(--line-strong) var(--ground);
     scrollbar-width: thin;
   }
+  /* The smooth scroller settles on sections itself (hooks/smoothScroll.ts). */
+  html.lenis {
+    scroll-snap-type: none;
+  }
 
   body {
     min-height: 100svh;

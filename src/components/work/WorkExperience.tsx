@@ -169,7 +169,7 @@ export function WorkExperience({ active }: { active: boolean }) {
             </button>
           )}
         </header>
-        <div className="work__places" inert={open}>
+        <div className="work__places" data-lenis-prevent-horizontal inert={open}>
           <DestinationList
             currentId={currentId}
             disabled={travelling}

@@ -7,12 +7,14 @@ import { NightSky } from '@/components/sky/NightSky'
 import { SkyTouch } from '@/components/sky/SkyTouch'
 import { WorkExperience } from '@/components/work/WorkExperience'
 import { openLinkedSection } from '@/hooks/goToSection'
+import { startSmoothScroll } from '@/hooks/smoothScroll'
 import { useActiveSection } from '@/hooks/useActiveSection'
 import { ThemeController } from '@/theme/ThemeController'
 
 export function App() {
   const section = useActiveSection()
   useEffect(openLinkedSection, [])
+  useEffect(startSmoothScroll, [])
 
   return (
     <ThemeController>
