@@ -1,6 +1,9 @@
 import { profile } from './profile.ts'
 import { projects } from './projects.ts'
 
+/** Where the site lives: previews and search engines need whole addresses. */
+export const SITE = 'https://sujalspatel.vercel.app'
+
 /**
  * What each address says about itself. The site uses it for the title of the
  * tab, and the build for the small HTML file that link previews and search

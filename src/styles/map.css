@@ -72,12 +72,17 @@ html.is-held {
   overflow: hidden;
   overscroll-behavior: none;
 }
-/* Water is clear: this out-of-focus view of the city lies underneath. */
+/*
+ * Water is clear: this out-of-focus view of the city lies underneath. The
+ * tint evens it out, so the coast stands out everywhere along the shore.
+ */
 .work__frame::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: url('../assets/map/backdrop.webp') center / cover;
+  background:
+    linear-gradient(rgb(84 80 50 / 0.62) 0 0),
+    url('../assets/map/backdrop.webp') center / cover;
   opacity: 0.62;
   transition: opacity 2s ease;
 }
@@ -657,7 +662,7 @@ html.is-held {
 }
 /* Everything but the city steps aside for the switch. */
 :is([data-phase='lifting'], [data-phase='crossing'], [data-phase='dropping']) :is(.map-controls, .map-legend, .map-credit),
-[data-phase='open'] .map-controls {
+[data-phase='open'] :is(.map-controls, .map-credit) {
   opacity: 0;
 }
 .map-controls button {
@@ -720,6 +725,11 @@ html.is-held {
   font-size: 0.75rem;
   line-height: 1.3;
   text-shadow: 0 0 3px rgb(20 24 27 / 0.9);
+}
+.map-credit a {
+  display: inline-block;
+  margin-block: -0.5rem;
+  padding-block: 0.5rem;
 }
 .map-credit a:hover {
   text-decoration: underline;

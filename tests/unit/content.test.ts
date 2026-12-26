@@ -49,11 +49,12 @@ describe('addresses', () => {
   it('gives each its own title and description', () => {
     for (const { id } of projects) expect(pages.some(({ path }) => path === `/work/${id}`)).toBe(true)
     expect(new Set(pages.map(({ title }) => title)).size).toBe(pages.length)
-    const html =
-      '<title>x</title><meta name="description" content="x" /><meta property="og:title" content="x" /><meta property="og:description" content="x" />'
+    const html = readFileSync('index.html', 'utf8')
     const page = describePage(html, { path: '/a', title: 'A & "B"', description: 'C <d>' })
     expect(page).toContain('<title>A &amp; &quot;B&quot;</title>')
     expect(page).toContain('og:description" content="C &lt;d&gt;"')
+    expect(page).toContain('<link rel="canonical" href="https://sujalspatel.vercel.app/a"')
+    expect(page).toContain('<meta property="og:url" content="https://sujalspatel.vercel.app/a"')
   })
 })
 

@@ -10,6 +10,8 @@ const SHIELDS_FROM = 0.55
 /** Places with a project. On screen its pin, and the name above that, come first. */
 const pins = projects.map(({ name, nodeId }) => ({ at: nodes[nodeId as NodeId], half: Math.max(24, name.length * 4 + 9) }))
 const PIN = { top: -76, bottom: 4 }
+/** The scale and district in the bottom left corner, on views wide enough to have them. */
+const LEGEND = { width: 225, height: 92, from: 700 }
 
 interface Box {
   left: number
@@ -42,6 +44,7 @@ export const MapLabels = memo(function MapLabels({ camera }: { camera: MapCamera
         const at = camera.toScreen(x, y)
         return { left: at.x - half, right: at.x + half, top: at.y + PIN.top, bottom: at.y + PIN.bottom }
       })
+      if (width >= LEGEND.from) taken.push({ left: 0, right: LEGEND.width, top: height - LEGEND.height, bottom: height })
       if (camera.covered) taken.push(camera.covered)
       items.forEach((item, index) => {
         const at = camera.toScreen(item.x, item.y)

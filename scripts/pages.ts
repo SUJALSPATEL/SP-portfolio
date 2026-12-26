@@ -1,13 +1,13 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
-import { pages, type Page } from '../src/content/pages.ts'
+import { pages, SITE, type Page } from '../src/content/pages.ts'
 
 const escape = (text: string) =>
   text.replace(/[&<>"]/g, (sign) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[sign]!)
 
-/** The page's own title and description, put into the built `index.html`. */
-export function describe(html: string, { title, description }: Page) {
+/** The page's own title, description and address, put into the built `index.html`. */
+export function describe(html: string, { path, title, description }: Page) {
   const put = (pattern: RegExp, value: string) => {
     if (!pattern.test(html)) throw new Error(`index.html has nothing that matches ${pattern}`)
     html = html.replace(pattern, (_, before: string, after: string) => before + escape(value) + after)
@@ -16,6 +16,8 @@ export function describe(html: string, { title, description }: Page) {
   put(/(<meta\s+name="description"\s+content=")[^"]*(")/, description)
   put(/(<meta\s+property="og:title"\s+content=")[^"]*(")/, title)
   put(/(<meta\s+property="og:description"\s+content=")[^"]*(")/, description)
+  put(/(<meta\s+property="og:url"\s+content=")[^"]*(")/, SITE + path)
+  put(/(<link\s+rel="canonical"\s+href=")[^"]*(")/, SITE + path)
   return html
 }
 
@@ -35,7 +37,7 @@ export function pagesPlugin(): Plugin {
         await writeFile(join(folder, 'index.html'), describe(html, page))
       }
       // Any other address: the site itself, with the right status from the host.
-      await writeFile(join(dir!, '404.html'), html.replace('</title>', '</title>\n    <meta name="robots" content="noindex" />'))
+      await writeFile(join(dir!, '404.html'), html.replace(/<link\s+rel="canonical"[^>]*>/, '<meta name="robots" content="noindex" />'))
     },
   }
 }

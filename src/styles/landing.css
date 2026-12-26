@@ -11,7 +11,7 @@
   position: relative;
   align-self: end;
   width: 100%;
-  padding: 14svh 7.5rem calc(var(--scene-height) * 0.72) var(--gutter);
+  padding: 7svh 7.5rem calc(var(--scene-height) * 0.72) var(--gutter);
 }
 .landing__copy > * {
   width: fit-content;

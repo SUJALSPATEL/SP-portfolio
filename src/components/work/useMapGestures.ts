@@ -139,6 +139,10 @@ export function useMapGestures(
       if (event.key !== '0') onUserMove()
     }
 
+    // The map moves itself. Left to it, the browser would begin a fling after a
+    // quick flick, and take the next tap, anywhere, for the one that stops it.
+    const claim = (event: TouchEvent) => event.preventDefault()
+
     element.addEventListener('pointerdown', onPointerDown)
     element.addEventListener('pointermove', onPointerMove)
     element.addEventListener('pointerup', onPointerEnd)
@@ -146,6 +150,7 @@ export function useMapGestures(
     element.addEventListener('dblclick', onDoubleClick)
     if (full) {
       element.addEventListener('wheel', onWheel, { passive: false })
+      element.addEventListener('touchmove', claim, { passive: false })
       element.addEventListener('keydown', onKeyDown)
     }
     return () => {
@@ -154,6 +159,7 @@ export function useMapGestures(
       element.removeEventListener('pointerup', onPointerEnd)
       element.removeEventListener('pointercancel', onPointerEnd)
       element.removeEventListener('wheel', onWheel)
+      element.removeEventListener('touchmove', claim)
       element.removeEventListener('dblclick', onDoubleClick)
       element.removeEventListener('keydown', onKeyDown)
     }

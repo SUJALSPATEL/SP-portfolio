@@ -23,6 +23,7 @@ test('a finger scrolls past the map on the page, and moves it on the full screen
     client.send('Input.dispatchTouchEvent', { type, touchPoints })
   const swipe = async (dy: number) => {
     await touch('touchStart', [{ x: 200, y: 450, id: 1 }])
+    // A hard flick: the tap on the way out, after it, must not be taken for stopping a fling.
     for (let i = 1; i <= 6; i++) await touch('touchMove', [{ x: 200, y: 450 + (dy * i) / 6, id: 1 }])
     await touch('touchEnd', [])
     await page.waitForTimeout(500)
@@ -35,6 +36,9 @@ test('a finger scrolls past the map on the page, and moves it on the full screen
     })
   const scrolled = () => page.evaluate(() => scrollY)
 
+  // The opening shot is still creeping when it first reads 1.0×.
+  let last = 0
+  await expect.poll(async () => last === (last = (await sheet()).width)).toBe(true)
   const [still, top] = [await sheet(), await scrolled()]
   await swipe(-180)
   expect(await scrolled()).toBeGreaterThan(top + 80)

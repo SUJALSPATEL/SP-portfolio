@@ -192,7 +192,7 @@ test('Next and Previous travel on from project to project, in the order of the l
   await page.goto('/work/skimroom')
   const order = ['Skimroom', 'OpenbookLM', 'Lumen-ex', 'Claribb', 'Sarvam-AI', 'Shade', 'Shell-Java']
   await expect(page.locator('.index-row > button')).toHaveText(order)
-  const player = () => page.locator('.player').evaluate((element) => {
+  const player = () => page.locator('.map-stage .player').first().evaluate((element) => {
     const sheet = document.querySelector('.map-sheet')!.getBoundingClientRect()
     const { x, y } = element.getBoundingClientRect()
     return [(x - sheet.x) / sheet.width, (y - sheet.y) / sheet.width].map((n) => n.toFixed(3)).join()
