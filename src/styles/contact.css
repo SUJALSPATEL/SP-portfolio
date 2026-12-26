@@ -155,7 +155,12 @@
     margin-top: 1.6rem;
   }
   .contact-links a {
-    padding: 0.85rem 1.2rem 0.9rem;
+    grid-template-columns: 1fr auto 1.1rem;
+    column-gap: 0.75rem;
+    padding: 0.85rem 1.1rem 0.9rem;
+  }
+  .contact-links__detail {
+    font-size: 0.9375rem;
   }
 }
 /* Phones on their side */

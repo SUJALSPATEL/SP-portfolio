@@ -1,5 +1,4 @@
 import { useEffect, type RefObject } from 'react'
-import { pageHasWheel } from '@/hooks/smoothScroll'
 import type { MapCamera } from '@/map/camera'
 
 const DRAG_THRESHOLD = 5
@@ -8,14 +7,15 @@ const PAN_STEP = 90
 export const ZOOM_STEP = 1.6
 
 /**
- * Pointer, wheel and keyboard control of the camera. Listeners are attached
- * natively because wheel events must be cancellable: over the map the wheel
- * zooms, unless the page is still being scrolled past it.
+ * Pointer, wheel and keyboard control of the camera. On the page the map is one
+ * thing among others: the wheel and a finger scroll past it, and only a mouse
+ * can drag it. On the full screen everything belongs to the map. Listeners are
+ * attached natively because wheel events must be cancellable.
  */
 export function useMapGestures(
   stage: RefObject<HTMLElement | null>,
   camera: MapCamera,
-  { onUserMove, onReset }: { onUserMove: () => void; onReset: () => void },
+  { full, onUserMove, onReset }: { full: boolean; onUserMove: () => void; onReset: () => void },
 ) {
   useEffect(() => {
     const element = stage.current
@@ -42,6 +42,7 @@ export function useMapGestures(
 
     const onPointerDown = (event: PointerEvent) => {
       if (event.pointerType === 'mouse' && event.button !== 0) return
+      if (!full && event.pointerType === 'touch') return
       pointers.set(event.pointerId, local(event))
       velocity = { x: 0, y: 0 }
       if (pointers.size === 1) {
@@ -100,7 +101,7 @@ export function useMapGestures(
     }
 
     const onWheel = (event: WheelEvent) => {
-      if (pageHasWheel(event)) return
+      if (event.metaKey) return
       event.preventDefault()
       const unit = event.deltaMode === 1 ? 30 : event.deltaMode === 2 ? 400 : 1
       // Trackpad pinches arrive as small ctrl+wheel deltas and need a boost.
@@ -112,7 +113,7 @@ export function useMapGestures(
     }
 
     const onDoubleClick = (event: MouseEvent) => {
-      if ((event.target as Element).closest('button')) return
+      if ((event.target as Element).closest('button, a')) return
       const { x, y } = local(event)
       camera.zoomBy(ZOOM_STEP, x, y)
       onUserMove()
@@ -142,9 +143,11 @@ export function useMapGestures(
     element.addEventListener('pointermove', onPointerMove)
     element.addEventListener('pointerup', onPointerEnd)
     element.addEventListener('pointercancel', onPointerEnd)
-    element.addEventListener('wheel', onWheel, { passive: false })
     element.addEventListener('dblclick', onDoubleClick)
-    element.addEventListener('keydown', onKeyDown)
+    if (full) {
+      element.addEventListener('wheel', onWheel, { passive: false })
+      element.addEventListener('keydown', onKeyDown)
+    }
     return () => {
       element.removeEventListener('pointerdown', onPointerDown)
       element.removeEventListener('pointermove', onPointerMove)
@@ -154,5 +157,5 @@ export function useMapGestures(
       element.removeEventListener('dblclick', onDoubleClick)
       element.removeEventListener('keydown', onKeyDown)
     }
-  }, [stage, camera, onUserMove, onReset])
+  }, [stage, camera, full, onUserMove, onReset])
 }

@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { CloseIcon, ExpandIcon } from '@/components/ui/icons'
 import { projects, type Project } from '@/content/projects'
+import { MAP_PATH, navigate, projectPath, sectionPath, useRoute } from '@/hooks/route'
 import { MapCamera } from '@/map/camera'
 import { boundsOf } from '@/map/geometry'
 import { nodes, START_NODE } from '@/map/roads'
 import { WORLD } from '@/map/world'
 import { DestinationList } from './DestinationList'
 import { InteractiveMap } from './InteractiveMap'
+import { wantsCalm } from './layout'
 import { MapControls } from './MapControls'
 import { MapLegend } from './MapLegend'
 import { PlayerMarker } from './PlayerMarker'
@@ -13,51 +16,63 @@ import { ProjectDetailCard } from './ProjectDetailCard'
 import { ProjectMarker } from './ProjectMarker'
 import { Rehearsal } from './Rehearsal'
 import { RouteAnimator } from './RouteAnimator'
+import { useFullScreen } from './useFullScreen'
 import { useJourney } from './useJourney'
 
 /** The overview always shows every place, with room for its marker. */
 const places = boundsOf(Object.values(nodes))
 const CONTENT = {
   minX: places.minX - 90,
-  minY: places.minY - 190,
+  minY: places.minY - 290,
   maxX: places.maxX + 110,
   maxY: places.maxY + 90,
 }
 const OPENING_ZOOM = 1.7
 const START_DISTRICT = 'Culver City'
 
+/**
+ * The map lives on the page as a preview. Exploring it, or opening a project,
+ * takes that same map to the full screen; the address says which is the case.
+ */
 export function WorkExperience({ active }: { active: boolean }) {
   const [camera] = useState(() => new MapCamera(WORLD, CONTENT))
   const { journey, phase } = useJourney(camera)
-  const [selected, setSelected] = useState<Project | null>(null)
+  const route = useRoute()
+  const selected = projects.find(({ id }) => id === route.project) ?? null
+  const full = route.map || selected !== null
   const [currentId, setCurrentId] = useState<string | null>(null)
   const [highlightedId, setHighlightedId] = useState<string | null>(null)
   const stage = useRef<HTMLDivElement>(null)
+  const frame = useRef<HTMLDivElement>(null)
+  const slot = useRef<HTMLDivElement>(null)
+  /** Id of what should have the focus after leaving a project or the map. */
+  const returnTo = useRef<string | null>(null)
+  const expanded = useFullScreen({ frame, slot, camera, full })
   const travelling = phase === 'lifting' || phase === 'crossing' || phase === 'dropping'
   const open = phase === 'open'
   const here = projects.find(({ id }) => id === currentId)
 
   // Opening shot: start close on the visitor, pull out to the whole city.
-  const opened = useRef(false)
+  const opened = useRef(full)
   useEffect(() => {
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (opened.current || calm) return
+    if (opened.current || wantsCalm()) return
     const [x, y] = nodes[START_NODE]
     camera.set({ x, y, k: OPENING_ZOOM })
   }, [camera])
   // Once the page has stopped scrolling here: rehearse, then pull out.
   const [rehearsing, setRehearsing] = useState(false)
+  const rehearsed = useRef(false)
   useEffect(() => {
-    if (!active || opened.current) return
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!active || rehearsed.current) return
     let settled = 0
     const settle = () => {
       window.clearTimeout(settled)
       settled = window.setTimeout(() => {
         window.removeEventListener('scroll', settle)
+        rehearsed.current = true
+        if (!wantsCalm()) return setRehearsing(true)
+        if (!opened.current) camera.set(camera.overview())
         opened.current = true
-        if (calm) camera.set(camera.overview())
-        else setRehearsing(true)
       }, 90)
     }
     settle()
@@ -69,114 +84,187 @@ export function WorkExperience({ active }: { active: boolean }) {
   }, [active, camera])
   const pullOut = useCallback(() => {
     setRehearsing(false)
-    if (camera.view.k > camera.minZoom * 1.05) void camera.flyTo(camera.overview(), 1900)
+    if (opened.current) return
+    opened.current = true
+    void camera.flyTo(camera.overview(), 1600)
   }, [camera])
 
-  const showOverview = useCallback(() => void camera.flyTo(camera.overview(), 900), [camera])
+  const showOverview = useCallback(() => void camera.flyTo(camera.overview(), 700), [camera])
   const goToPlayer = useCallback(() => {
     const { x, y } = journey.frame.player
-    void camera.flyTo({ x, y, k: Math.max(camera.view.k, 1) }, 900)
+    void camera.flyTo({ x, y, k: Math.max(camera.view.k, 1) }, 700)
   }, [camera, journey])
   const releaseCamera = useCallback(() => journey.releaseCamera(), [journey])
 
+  const { map: exploring, from } = route
   const select = useCallback(
-    (project: Project) => {
-      setSelected(project)
-      setHighlightedId(null)
-      void journey.travelTo(project.nodeId)
-    },
-    [journey],
+    (project: Project) => navigate(projectPath(project.id), { from: exploring ? 'map' : 'page' }),
+    [exploring],
   )
+  const explore = useCallback(() => navigate(MAP_PATH), [])
+  const leave = useCallback(() => navigate(sectionPath('work')), [])
+  const close = useCallback(() => (from === 'map' ? navigate(MAP_PATH) : leave()), [from, leave])
+
+  /** What the map is showing now. It follows the address, however that changed. */
+  const shown = useRef<{ project: Project | null; full: boolean } | null>(null)
+  useEffect(() => {
+    const before = shown.current
+    shown.current = { project: selected, full }
+    if (full) opened.current = true
+    if (before?.full !== full) setHighlightedId(null)
+    if (selected) {
+      if (before?.project === selected) return
+      setHighlightedId(null)
+      if (before) void journey.travelTo(selected.nodeId)
+      else journey.arriveAt(selected.nodeId)
+      return
+    }
+    if (!before) return
+    const last = before.project
+    if (last) journey.close()
+    if (full && (last || !before.full)) void camera.flyTo(camera.overview(), last ? 700 : 520)
+    if (full === before.full && !last) return
+    returnTo.current = full
+      ? last
+        ? `marker-${last.id}`
+        : null
+      : last
+        ? `pick-${last.id}`
+        : 'explore-map'
+    if (full && !last) stage.current?.focus({ preventScroll: true })
+  }, [selected, full, camera, journey])
+
+  // Whatever led here takes the focus back, once it is within reach again.
+  useEffect(() => {
+    if (open || !returnTo.current) return
+    document.getElementById(returnTo.current)?.focus({ preventScroll: true })
+    returnTo.current = null
+  })
 
   useEffect(() => {
     if (open && selected) setCurrentId(selected.id)
   }, [open, selected])
 
-  const close = useCallback(() => {
-    const marker = selected && document.getElementById(`marker-${selected.id}`)
-    journey.close()
-    setSelected(null)
-    showOverview()
-    // The map is inert until this render commits.
-    requestAnimationFrame(() => marker?.focus({ preventScroll: true }))
-  }, [journey, selected, showOverview])
+  // Behind the full-screen map, the rest of the page is out of reach.
+  useEffect(() => {
+    if (!full) return
+    const others = document.querySelectorAll<HTMLElement>('main > :not(#work), .wayfinder')
+    for (const other of others) other.inert = true
+    return () => {
+      for (const other of others) other.inert = false
+    }
+  }, [full])
 
   useEffect(() => {
-    if (!travelling && !open) return
+    if (!full) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      if (open) close()
-      else journey.skip()
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (travelling) journey.skip()
+      else if (selected) close()
+      else leave()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [travelling, open, close, journey])
+  }, [full, travelling, selected, close, leave, journey])
 
   return (
     <section id="work" className="scene work" tabIndex={-1} aria-labelledby="work-title">
-      <div className="work__frame" data-phase={phase} data-rehearsing={rehearsing || undefined}>
-        <div className="work__map" inert={open}>
-          <InteractiveMap
-            active={active}
-            camera={camera}
-            journey={journey}
-            stageRef={stage}
-            onUserMove={releaseCamera}
-            onReset={showOverview}
-          >
-            <RouteAnimator camera={camera} journey={journey} />
-            {projects.map((project) => (
-              <ProjectMarker
-                key={project.id}
-                project={project}
-                camera={camera}
-                state={
-                  selected?.id === project.id ? 'target' : currentId === project.id ? 'here' : 'idle'
-                }
-                highlighted={highlightedId === project.id}
-                disabled={travelling}
-                onSelect={select}
-              />
-            ))}
-            <PlayerMarker camera={camera} journey={journey} />
-          </InteractiveMap>
-          <MapControls camera={camera} onReset={showOverview} onLocate={goToPlayer} />
-          <MapLegend camera={camera} place={here?.district ?? START_DISTRICT} />
-          <p className="map-credit">
-            <span>Los Angeles, map data </span>
-            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-              © OpenStreetMap contributors
-            </a>
-          </p>
-        </div>
-        {rehearsing && <Rehearsal content={CONTENT} onDone={pullOut} />}
-        <ProjectDetailCard project={open ? selected : null} onClose={close} />
-      </div>
+      <header className="work__intro" inert={full}>
+        <h2 id="work-title" className="display">
+          Work
+        </h2>
+        <p>Each project has a place in Los Angeles. Pick one and I’ll take you there.</p>
+      </header>
 
-      <div className="work__panel" data-phase={phase}>
-        <header className="work__header">
-          <h2 id="work-title">Work</h2>
-          <p aria-live="polite">
-            {travelling && selected
-              ? `On the way to ${selected.name}`
-              : open && selected
-                ? `You’re at ${selected.name}`
-                : 'Pick a place and I’ll take you there.'}
-          </p>
-          {travelling && (
-            <button type="button" className="text-link" onClick={() => journey.skip()}>
-              Skip ahead
+      <div ref={slot} className="work__slot">
+        <div
+          ref={frame}
+          className="work__frame"
+          data-phase={phase}
+          data-full={expanded || undefined}
+          data-leaving={(expanded && !full) || undefined}
+          data-rehearsing={rehearsing || undefined}
+        >
+          <div className="work__map" inert={open}>
+            <InteractiveMap
+              active={active || full}
+              full={full}
+              camera={camera}
+              journey={journey}
+              stageRef={stage}
+              onUserMove={releaseCamera}
+              onReset={showOverview}
+            >
+              <RouteAnimator camera={camera} journey={journey} />
+              {projects.map((project) => (
+                <ProjectMarker
+                  key={project.id}
+                  project={project}
+                  camera={camera}
+                  state={selected?.id === project.id ? 'target' : currentId === project.id ? 'here' : 'idle'}
+                  highlighted={highlightedId === project.id}
+                  disabled={travelling}
+                  onSelect={select}
+                />
+              ))}
+              <PlayerMarker camera={camera} journey={journey} />
+            </InteractiveMap>
+            <MapControls camera={camera} onReset={showOverview} onLocate={goToPlayer} />
+            <MapLegend camera={camera} place={here?.district ?? START_DISTRICT} />
+            <p className="map-credit">
+              <span>Los Angeles, map data </span>
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+                © OpenStreetMap contributors
+              </a>
+            </p>
+          </div>
+          {rehearsing && <Rehearsal content={CONTENT} onDone={pullOut} />}
+          {!full && (
+            <button id="explore-map" type="button" className="action work__explore" onClick={explore}>
+              <ExpandIcon />
+              Explore map
             </button>
           )}
-        </header>
-        <div className="work__places" data-lenis-prevent-horizontal inert={open}>
-          <DestinationList
-            currentId={currentId}
-            disabled={travelling}
-            onSelect={select}
-            onHighlight={setHighlightedId}
-          />
+          {expanded && (
+            <div className="work__panel">
+              <button type="button" className="work__exit" onClick={leave}>
+                <CloseIcon />
+                Exit map
+              </button>
+              <p className="work__status" aria-live="polite">
+                {travelling && selected
+                  ? `On the way to ${selected.name}`
+                  : open && selected
+                    ? `You’re at ${selected.name}`
+                    : 'Pick a place and I’ll take you there.'}
+              </p>
+              {travelling && (
+                <button type="button" className="work__skip" onClick={() => journey.skip()}>
+                  Skip
+                </button>
+              )}
+              <div className="work__places" inert={open}>
+                <DestinationList
+                  currentId={currentId}
+                  disabled={travelling}
+                  onSelect={select}
+                  onHighlight={setHighlightedId}
+                />
+              </div>
+            </div>
+          )}
+          <ProjectDetailCard project={open ? selected : null} onClose={close} />
         </div>
+      </div>
+
+      <div className="work__index" inert={full}>
+        <DestinationList
+          idPrefix="pick-"
+          currentId={currentId}
+          disabled={travelling}
+          onSelect={select}
+          onHighlight={setHighlightedId}
+        />
       </div>
     </section>
   )

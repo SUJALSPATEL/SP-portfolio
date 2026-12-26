@@ -2,11 +2,9 @@ import { memo, useEffect, useRef } from 'react'
 import type { Project } from '@/content/projects'
 import type { MapCamera, View, Viewport } from '@/map/camera'
 import { nodes, type NodeId } from '@/map/roads'
-import { hasSidePanel } from './layout'
 import { ProjectGlyph } from './ProjectGlyph'
 
 const EDGE = 30
-const PANEL = 330
 
 export type MarkerState = 'idle' | 'target' | 'here'
 
@@ -45,7 +43,7 @@ export const ProjectMarker = memo(function ProjectMarker({
       const marker = element.current!
       const at = camera.toScreen(x, y)
       // Waiting pins stay clear of the panel that lists the projects.
-      const left = besidePanel && hasSidePanel() ? PANEL : EDGE
+      const left = besidePanel && camera.covered ? camera.covered.right + 50 : EDGE
       const sx = Math.min(width - EDGE, Math.max(left, at.x))
       const sy = Math.min(height - EDGE, Math.max(EDGE, at.y))
       const outside = Math.hypot(sx - at.x, sy - at.y) > EDGE / 2

@@ -4,16 +4,12 @@ import type { MapCamera } from '@/map/camera'
 import shields from '@/map/data/shields.json'
 import { nodes, type NodeId } from '@/map/roads'
 import { labels } from '@/map/world'
-import { hasSidePanel } from './layout'
 
 const SHIELDS_FROM = 0.55
 
 /** Screen space a project pin covers, relative to its place. */
 const pins = projects.map((project) => nodes[project.nodeId as NodeId])
 const PIN = { left: -24, right: 24, top: -50, bottom: 4 }
-
-/** The corner that holds the list of projects. */
-const LIST: Box = { left: 0, right: 275, top: 0, bottom: 425 }
 
 interface Box {
   left: number
@@ -46,7 +42,7 @@ export const MapLabels = memo(function MapLabels({ camera }: { camera: MapCamera
         const at = camera.toScreen(x, y)
         return { left: at.x + PIN.left, right: at.x + PIN.right, top: at.y + PIN.top, bottom: at.y + PIN.bottom }
       })
-      if (hasSidePanel()) taken.push(LIST)
+      if (camera.covered) taken.push(camera.covered)
       items.forEach((item, index) => {
         const at = camera.toScreen(item.x, item.y)
         const box = { left: at.x - item.w, right: at.x + item.w, top: at.y - item.h, bottom: at.y + item.h }

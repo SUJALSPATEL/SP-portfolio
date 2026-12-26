@@ -1,5 +1,6 @@
+import { navigate, readRoute, sectionPath } from './route'
 import { glideTo } from './smoothScroll'
-import { SECTIONS, type SectionId } from './useActiveSection'
+import type { SectionId } from './useActiveSection'
 
 /** Scrolls to a section, keeps the URL shareable and moves focus with the view. */
 export function goToSection(id: SectionId) {
@@ -10,11 +11,12 @@ export function goToSection(id: SectionId) {
     section.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
   }
   section.focus({ preventScroll: true })
-  history.replaceState(null, '', `#${id}`)
+  navigate(sectionPath(id), { replace: true })
 }
 
-/** Honours links like /#work, which load before the sections exist. */
+/** Honours links like /work, which load before the sections exist. */
 export function openLinkedSection() {
-  const id = SECTIONS.find((section) => location.hash === `#${section}`)
-  if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' })
+  const { section } = readRoute(location)
+  if (section !== 'about') document.getElementById(section)?.scrollIntoView({ behavior: 'instant' })
+  if (location.hash === `#${section}`) navigate(sectionPath(section), { replace: true })
 }

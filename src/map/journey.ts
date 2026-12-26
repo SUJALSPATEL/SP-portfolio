@@ -60,7 +60,22 @@ export class Journey {
     return () => void this.#listeners.delete(listener)
   }
 
+  /** Is there already, with no trip: for links that open a project directly. */
+  arriveAt(destination: string) {
+    const { camera, onPhase } = this.options
+    this.#finish?.()
+    this.#run++
+    this.#node = destination
+    const [x, y] = nodes[destination as NodeId]
+    this.#publish({ player: { x, y, heading: -90 }, route: null, blur: 0 })
+    const { rest } = tripZooms(1, camera.minZoom, camera.viewport.width)
+    this.#look(this.#above(rest, 1))
+    onPhase('open')
+  }
+
   async travelTo(destination: string) {
+    // One trip at a time: finish the last one, so the visitor is somewhere real.
+    this.#finish?.()
     const { camera, onPhase } = this.options
     const run = ++this.#run
     const current = () => run === this.#run
@@ -170,6 +185,7 @@ export class Journey {
   }
 
   close() {
+    this.#finish?.()
     this.#run++
     this.options.camera.hush(false)
     this.#publish({ blur: 0, route: null })

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { goToSection } from '@/hooks/goToSection'
+import { sectionPath } from '@/hooks/route'
 import { SECTIONS, type SectionId } from '@/hooks/useActiveSection'
 
 const LABELS: Record<SectionId, string> = {
@@ -22,9 +23,10 @@ export function Wayfinder({ active }: { active: SectionId }) {
       {SECTIONS.map((id) => (
         <a
           key={id}
-          href={`#${id}`}
+          href={sectionPath(id)}
           aria-current={active === id ? 'location' : undefined}
           onClick={(event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey) return
             event.preventDefault()
             goToSection(id)
           }}

@@ -41,7 +41,8 @@ export function MapLayers({ camera, journey, active }: MapLayersProps) {
 
   useEffect(() => {
     let painter: ReturnType<typeof createPainter> | undefined
-    let drawn: View | null = null
+    let drawn: (View & { width: number; height: number }) | null = null
+    const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1)
     let requested = ''
     let settle = 0
     const wide = window.matchMedia('(min-width: 900px)').matches
@@ -50,7 +51,7 @@ export function MapLayers({ camera, journey, active }: MapLayersProps) {
     const paintDetail = (view: View, aside = false) => {
       if (!painter) return
       const { width, height } = camera.viewport
-      const scale = Math.min(2, window.devicePixelRatio || 1)
+      const scale = pixelRatio()
       // After a trip this view is already there; painting it again would only cost a frame.
       const wanted = [view.x, view.y, view.k, width, height, scale].map((n) => n.toFixed(3)).join()
       if (wanted === requested) return
@@ -69,7 +70,10 @@ export function MapLayers({ camera, journey, active }: MapLayersProps) {
         canvas.getContext('bitmaprenderer')!.transferFromImageBitmap(bitmap)
         canvas.dataset.ready = ''
         if (layer === 'detail') {
-          drawn = view
+          // It keeps the size it was painted for, even once the frame has another.
+          drawn = { ...view, width: canvas.width / pixelRatio(), height: canvas.height / pixelRatio() }
+          canvas.style.width = `${drawn.width}px`
+          canvas.style.height = `${drawn.height}px`
           place()
         }
       })
@@ -88,8 +92,8 @@ export function MapLayers({ camera, journey, active }: MapLayersProps) {
       if (!drawn) return
       const canvas = detail.current!
       const ratio = k / drawn.k
-      const dx = width / 2 - x * k - (width / 2 - drawn.x * drawn.k) * ratio
-      const dy = height / 2 - y * k - (height / 2 - drawn.y * drawn.k) * ratio
+      const dx = width / 2 - x * k - (drawn.width / 2 - drawn.x * drawn.k) * ratio
+      const dy = height / 2 - y * k - (drawn.height / 2 - drawn.y * drawn.k) * ratio
       canvas.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${ratio})`
       if (ratio > 1.6) canvas.dataset.stale = 'near'
       else canvas.toggleAttribute('data-stale', ratio < 0.8)

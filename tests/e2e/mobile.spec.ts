@@ -15,26 +15,53 @@ test('phone layout fits and a tap starts a trip', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
-test('two fingers zoom the map', async ({ page }) => {
-  await page.goto('/#work')
+test('a finger scrolls past the map on the page, and moves it on the full screen', async ({ page }) => {
+  await page.goto('/work')
   await arrive(page)
   const client = await page.context().newCDPSession(page)
-  const box = (await page.locator('.map-stage').boundingBox())!
-  const x = box.x + box.width / 2
-  const y = box.y + box.height / 2
-  const fingers = (gap: number) => [
-    { x: x - gap, y, id: 1 },
-    { x: x + gap, y, id: 2 },
-  ]
-  const scale = () =>
-    page.locator('.map-sheet').evaluate((sheet) => sheet.getBoundingClientRect().width)
-  const before = await scale()
-  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(30) })
-  for (const gap of [45, 60, 80, 100]) {
-    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(gap) })
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number; id: number }[]) =>
+    client.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const swipe = async (dy: number) => {
+    await touch('touchStart', [{ x: 200, y: 450, id: 1 }])
+    for (let i = 1; i <= 6; i++) await touch('touchMove', [{ x: 200, y: 450 + (dy * i) / 6, id: 1 }])
+    await touch('touchEnd', [])
+    await page.waitForTimeout(500)
   }
-  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-  expect(await scale()).toBeGreaterThan(before * 2)
+  const sheet = () =>
+    page.locator('.map-sheet').evaluate((element) => {
+      const { x, y, width } = element.getBoundingClientRect()
+      const stage = document.querySelector('.map-stage')!.getBoundingClientRect()
+      return { x: x - stage.x, y: y - stage.y, width }
+    })
+  const scrolled = () => page.evaluate(() => scrollY)
+
+  const [still, top] = [await sheet(), await scrolled()]
+  await swipe(-180)
+  expect(await scrolled()).toBeGreaterThan(top + 80)
+  expect((await sheet()).width).toBeCloseTo(still.width, 0)
+
+  await page.getByRole('button', { name: 'Explore map' }).tap()
+  await page.waitForTimeout(800)
+  const held = await scrolled()
+  // Two fingers zoom,
+  const before = await sheet()
+  const fingers = (gap: number) => [
+    { x: 200 - gap, y: 400, id: 1 },
+    { x: 200 + gap, y: 400, id: 2 },
+  ]
+  await touch('touchStart', fingers(30))
+  for (const gap of [45, 60, 80, 100]) await touch('touchMove', fingers(gap))
+  await touch('touchEnd', [])
+  const zoomed = await sheet()
+  expect(zoomed.width).toBeGreaterThan(before.width * 2)
+  // one pans, and the page stays where it is.
+  await swipe(-180)
+  expect((await sheet()).y).toBeLessThan(zoomed.y - 100)
+  expect(await scrolled()).toBe(held)
+
+  await page.getByRole('button', { name: 'Exit map' }).tap()
+  await expect(page.locator('[data-full]')).toHaveCount(0)
+  expect(await scrolled()).toBe(held)
 })
 
 test('nothing sits under the route line on a phone held sideways', async ({ page }) => {

@@ -22,26 +22,54 @@
   color-scheme: dark;
 }
 
-/* Section layout: the map plus a margin where the page still scrolls. */
+/* On the page: the map beside the list of projects, like any other section. */
 .work {
   display: grid;
-  grid-template-rows: 1fr;
-  height: 100svh;
-  min-height: 36rem;
-  padding: 1rem var(--rail) 1rem 1rem;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 25rem);
+  gap: 1.6rem 2.25rem;
+  padding: 2.75rem 7.5rem 2.75rem clamp(1.5rem, 3.2vw, 3.5rem);
   background: var(--ground);
   color: var(--ink);
-  transition:
-    color var(--retint),
-    background-color var(--retint);
+}
+.work__intro {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 2rem;
+}
+.work__intro h2 {
+  font-size: clamp(2.6rem, 4vw, 3.75rem);
+}
+.work__intro p {
+  max-width: 34rem;
+  color: var(--ink-soft);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.work__slot {
+  position: relative;
+  height: clamp(24rem, 100svh - 14.5rem, 52rem);
+  border-radius: var(--radius-l);
+  background: #14160f;
 }
 .work__frame {
-  position: relative;
-  min-width: 0;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
   border-radius: var(--radius-l);
   background: #14160f;
+}
+/* Exploring: the same frame over everything, with the page held still below. */
+.work__frame[data-full] {
+  position: fixed;
+  z-index: 40;
+  border-radius: 0;
+  overscroll-behavior: none;
+}
+html.is-held {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 /* Water is clear: this out-of-focus view of the city lies underneath. */
 .work__frame::before {
@@ -66,9 +94,13 @@
   overflow: hidden;
   border-radius: inherit;
   cursor: grab;
-  touch-action: none;
+  /* On the page a finger scrolls past the map; on the full screen it moves it. */
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
+}
+[data-full] .map-stage {
+  touch-action: none;
 }
 .map-stage[data-dragging] {
   cursor: grabbing;
@@ -407,52 +439,77 @@
   opacity: 0;
 }
 
-/* The map's legend: one plate per line, as wide as its text. */
+.work__explore {
+  position: absolute;
+  z-index: 6;
+  top: 1.1rem;
+  left: 1.1rem;
+  animation: chrome-in 0.35s ease backwards;
+}
+@keyframes chrome-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The full-screen map's legend: one plate per line, as wide as its text. */
 .work__panel {
   position: absolute;
   z-index: 7;
-  top: 2.1rem;
-  left: 2.1rem;
+  top: max(1.5rem, env(safe-area-inset-top));
+  left: max(1.5rem, env(safe-area-inset-left));
   display: grid;
-  gap: 0.9rem;
+  gap: 0.6rem;
   justify-items: start;
   pointer-events: none;
-  transition: opacity 0.35s ease;
+  animation: chrome-in 0.4s 0.15s ease backwards;
+}
+[data-leaving] :is(.work__panel, .map-controls) {
+  opacity: 0;
+  transition: opacity 0.15s;
 }
 .work__panel > * {
   pointer-events: auto;
 }
-.work__panel[data-phase='open'] {
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.35s ease,
-    visibility 0s 0.35s;
+.work__exit,
+.work__skip {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0 1.1rem 0 0.85rem;
+  border-radius: 3px;
+  background: var(--ink);
+  color: #0f0f0e;
+  font-size: 1rem;
+  font-weight: 560;
+  line-height: 1.2;
 }
-.work__header {
-  padding: 0.8rem 1.1rem 0.85rem;
+.work__exit:hover {
+  background: #fff;
+}
+.work__skip {
+  padding: 0 1.1rem;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.work__status {
+  padding: 0.55rem 0.9rem;
   border-radius: 3px;
   background: var(--plate);
-}
-.work__header h2 {
-  font-family: var(--font-display);
-  font-size: 1.75rem;
-  font-weight: 420;
-  letter-spacing: -0.015em;
-  line-height: 1.1;
-}
-.work__header p {
-  margin-top: 0.25rem;
-  color: var(--ink-soft);
   font-size: 0.9375rem;
   line-height: 1.4;
 }
-.work__header button {
-  font-size: 0.9375rem;
+.work__places {
+  transition:
+    opacity 0.3s ease,
+    visibility 0.3s;
 }
-/* While travelling only the status line stays. */
-.work__panel:is([data-phase='lifting'], [data-phase='crossing'], [data-phase='dropping']) .work__places {
-  display: none;
+/* The card tells the rest; only the way out stays. */
+[data-phase='open'] :is(.work__places, .work__status),
+:is([data-phase='lifting'], [data-phase='crossing'], [data-phase='dropping']) .work__places {
+  opacity: 0;
+  visibility: hidden;
 }
 .destinations {
   display: grid;
@@ -637,64 +694,95 @@
   text-decoration: underline;
 }
 
-@media (max-width: 899px) and (min-height: 501px) {
-  /* Bars above and below the map give the thumb somewhere to scroll the page. */
+/* The page's own list: the same rows, on the page's ground. */
+.work__index .destinations button {
+  background: none;
+}
+
+@media (max-width: 1099px) {
   .work {
-    grid-template-rows: auto 1fr auto;
-    height: 100svh;
-    padding: 1rem 0 calc(4.4rem + env(safe-area-inset-bottom));
+    grid-template: auto auto auto / minmax(0, 1fr);
   }
-  .work__panel {
-    display: contents;
+  .work__slot {
+    height: clamp(24rem, 62svh, 44rem);
   }
-  .work__header {
-    position: relative;
-    order: -1;
-    min-height: 4.9rem;
-    padding: 0.1rem 1.5rem 0.9rem;
-    background: none;
+}
+
+@media (max-width: 899px) and (min-height: 501px) {
+  .work {
+    gap: 1.25rem;
+    padding: 3.25rem 0 calc(6.5rem + env(safe-area-inset-bottom));
   }
-  .work__header button {
-    position: absolute;
-    top: 0.1rem;
-    right: 1.5rem;
+  .work__intro,
+  .work__index {
+    padding-inline: 1.5rem;
   }
-  .work__frame,
-  .map-stage {
+  .work__slot {
+    height: clamp(19rem, 54svh, 38rem);
     border-radius: 0;
   }
-  .work__panel .work__places,
-  .work__panel:is([data-phase='lifting'], [data-phase='crossing'], [data-phase='dropping']) .work__places {
-    display: block;
-    overflow-x: auto;
-    border-top: 0;
-    border-bottom: 1px solid var(--line);
-    scrollbar-width: none;
+  .work__frame {
+    border-radius: 0;
   }
-  .destinations {
+  /* A finger only passes over the map here, so its controls would be in the way. */
+  .work__frame:not([data-full]) :is(.map-controls, .map-legend) {
+    display: none;
+  }
+  .work__explore {
+    top: auto;
+    bottom: 1rem;
+    left: 50%;
+    translate: -50% 0;
+  }
+  .work__frame:not([data-full]) .map-credit {
+    top: 0.6rem;
+    bottom: auto;
+  }
+
+  /* Full screen: the way out above, everything else within reach of a thumb. */
+  .work__panel {
+    top: max(0.75rem, env(safe-area-inset-top));
+    left: 0.75rem;
+  }
+  .work__panel .work__status {
+    display: none;
+  }
+  .work__panel .work__places {
+    position: fixed;
+    inset: auto 0 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--line);
+    background: var(--plate);
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+  .work__panel .destinations {
     display: flex;
     width: max-content;
-    padding: 0.35rem 0.9rem;
+    padding: 0.35rem 0.6rem;
   }
-  .destinations button {
+  .work__panel .destinations button {
     gap: 0.5rem;
-    min-height: 2.75rem;
-    padding-inline: 0.7rem;
+    min-height: 3rem;
+    padding-inline: 0.75rem;
     background: none;
   }
-  .destinations small,
+  .work__panel .destinations small,
   .map-legend,
   .zoom-level {
     display: none;
   }
   /* The sea is the one corner without places. */
-  .map-controls {
+  [data-full] .map-controls {
     right: auto;
+    bottom: calc(4.6rem + env(safe-area-inset-bottom));
     left: 0.75rem;
-    bottom: 0.75rem;
   }
-  .map-credit {
+  [data-full] .map-credit {
     right: 0.75rem;
+    bottom: calc(4.1rem + env(safe-area-inset-bottom));
   }
   /* The card right below already says the name. */
   [data-phase='open'] .marker[data-state='target'] .marker__label {
@@ -705,49 +793,51 @@
 /* Phones on their side: controls down the right edge, places in one row. */
 @media (max-height: 500px) {
   .work {
-    min-height: 0;
-    padding: 0.5rem var(--rail) 0.5rem 0.5rem;
+    gap: 0.9rem;
+    padding: 1.25rem 7rem 1.5rem 1.5rem;
+  }
+  .work__intro h2 {
+    font-size: 2rem;
+  }
+  .work__slot {
+    height: max(15rem, 100svh - 6.5rem);
+  }
+  .work__explore {
+    min-height: 2.75rem;
+    top: 0.75rem;
+    left: 0.75rem;
   }
   .work__panel {
-    top: 1.1rem;
-    left: 1.1rem;
-    right: calc(var(--rail) + 0.6rem);
-    bottom: 1.1rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: start;
-    width: auto;
+    top: 0.75rem;
+    left: max(0.75rem, env(safe-area-inset-left));
   }
-  .work__places {
+  .work__panel .work__status {
+    display: none;
+  }
+  .work__panel .work__places {
+    position: fixed;
+    right: 4.5rem;
+    bottom: 0.75rem;
+    left: max(0.75rem, env(safe-area-inset-left));
+    width: fit-content;
+    max-width: calc(100% - 5.5rem);
+    overflow-x: auto;
     border-radius: 3px;
     background: var(--plate);
-  }
-  .work__header {
-    padding: 0.6rem 0.95rem;
-  }
-  .work__header h2 {
-    font-size: 1.3rem;
-  }
-  .work__header p {
-    margin-top: 0.1rem;
-    font-size: 0.875rem;
-  }
-  .work__places {
-    max-width: calc(100% - 4rem);
-    overflow-x: auto;
     scrollbar-width: none;
+    touch-action: pan-x;
   }
-  .destinations {
+  .work__panel .destinations {
     display: flex;
     width: max-content;
     padding: 0.2rem;
   }
-  .destinations button {
+  .work__panel .destinations button {
     gap: 0.5rem;
+    min-height: 2.75rem;
     background: none;
   }
-  .destinations small,
+  .work__panel .destinations small,
   .map-legend,
   .zoom-level,
   .map-credit span {

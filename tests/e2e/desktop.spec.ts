@@ -4,6 +4,14 @@ import network from '../../src/map/data/network.json' with { type: 'json' }
 const phase = (page: Page) => page.locator('.work__frame').getAttribute('data-phase')
 const map = (page: Page) => page.locator('.map-stage')
 
+/** The full-screen map, with nothing open on it. */
+async function explore(page: Page) {
+  await openWork(page)
+  await page.getByRole('button', { name: 'Explore map' }).click()
+  await expect(page).toHaveURL(/\/work\/map$/)
+  await page.waitForTimeout(700)
+}
+
 async function openWork(page: Page) {
   await page.getByRole('button', { name: 'Explore my work' }).click()
   await expect(page.locator('nav [aria-current]')).toHaveText('Work')
@@ -96,9 +104,9 @@ test('selecting a project switches to it and opens its card', async ({ page }) =
 })
 
 test('closing keeps the position and the next trip starts there', async ({ page }) => {
-  await openWork(page)
-  await page.getByRole('button', { name: 'Shade', exact: true }).click()
-  await page.getByRole('button', { name: 'Skip ahead' }).click()
+  await explore(page)
+  await page.locator('.work__panel').getByRole('button', { name: 'Shade' }).click()
+  await page.getByRole('button', { name: 'Skip' }).click()
   await expect(page.getByRole('dialog', { name: 'Shade' })).toBeVisible({ timeout: 1500 })
   await page.getByRole('button', { name: 'Back to map' }).click()
 
@@ -116,25 +124,76 @@ test('closing keeps the position and the next trip starts there', async ({ page 
   expect(near).toBeLessThan(1)
 })
 
-test('the wheel zooms the map without scrolling, and scrolls outside it', async ({ page }) => {
+test('on the page the wheel scrolls past the map; exploring, it zooms the map', async ({ page }) => {
   await openWork(page)
-  await expect
-    .poll(() => page.evaluate(() => Math.abs(document.getElementById('work')!.getBoundingClientRect().top)))
-    .toBeLessThan(2)
-  const start = await page.evaluate(() => scrollY)
+  const width = () => page.locator('.map-sheet').evaluate((sheet) => sheet.getBoundingClientRect().width)
   const box = (await map(page).boundingBox())!
-  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5)
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.6)
+  const before = await width()
+  const start = await page.evaluate(() => scrollY)
+  await page.mouse.wheel(0, 300)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(start + 100)
+  expect(await width()).toBe(before)
+
+  await page.getByRole('navigation').getByRole('link', { name: 'Work' }).click()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(start)
+  await page.getByRole('button', { name: 'Explore map' }).click()
+  await expect(page.getByRole('button', { name: 'Exit map' })).toBeVisible()
+  await page.waitForTimeout(700)
+  const full = (await map(page).boundingBox())!
+  expect([full.x, full.y, full.width, full.height]).toEqual([0, 0, 1280, 720])
+
+  // The spot under the pointer stays under it.
+  await page.mouse.move(800, 300)
+  const under = () => page.locator('.map-sheet').evaluate((sheet) => {
+    const { x, y, width } = sheet.getBoundingClientRect()
+    return [(800 - x) / width, (300 - y) / width]
+  })
+  const spot = await under()
   await page.mouse.wheel(0, -400)
   await expect(page.locator('.zoom-level__value')).not.toHaveText('1.0×')
+  await page.waitForTimeout(600)
+  const after = await under()
+  expect(Math.hypot(after[0]! - spot[0]!, after[1]! - spot[1]!)).toBeLessThan(0.001)
   expect(await page.evaluate(() => scrollY)).toBe(start)
 
-  await page.mouse.move(box.x + box.width + 40, box.y + 60)
-  await page.mouse.wheel(0, 500)
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(start + 100)
+  // Dragging pans.
+  await page.mouse.down()
+  await page.mouse.move(700, 260, { steps: 5 })
+  await page.mouse.up()
+  expect(Math.abs((await under())[0]! - after[0]!)).toBeGreaterThan(0.005)
+
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/\/work$/)
+  await expect(page.getByRole('button', { name: 'Explore map' })).toBeFocused()
+  await expect(page.locator('[data-full]')).toHaveCount(0)
+  expect(await page.evaluate(() => scrollY)).toBe(start)
+  expect(await width()).toBeCloseTo(before, 0)
+})
+
+test('a project has its own address, which opens it at once and follows Back and Forward', async ({ page }) => {
+  await page.goto('/work/openbooklm')
+  await expect(page.getByRole('dialog', { name: 'OpenbookLM' })).toBeVisible({ timeout: 1500 })
+  await page.reload()
+  await expect(page.getByRole('dialog', { name: 'OpenbookLM' })).toBeVisible({ timeout: 1500 })
+  await page.getByRole('button', { name: 'Back to map' }).click()
+  await expect(page).toHaveURL(/\/work$/)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('[data-full]')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Work', exact: true })).toBeInViewport()
+
+  await page.getByRole('button', { name: 'Claribb', exact: true }).click()
+  await expect(page).toHaveURL(/\/work\/claribb$/)
+  await expect(page.getByRole('dialog', { name: 'Claribb' })).toBeVisible({ timeout: 6000 })
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('[data-full]')).toHaveCount(0)
+  await page.goForward()
+  await expect(page.getByRole('dialog', { name: 'Claribb' })).toBeVisible({ timeout: 6000 })
 })
 
 test('markers, sheet and close-up stay aligned through zooming and panning', async ({ page }) => {
-  await openWork(page)
+  await explore(page)
   await expect(page.locator('.map-sheet[data-ready]')).toHaveCount(1)
   await map(page).focus()
   await page.keyboard.press('+')
@@ -261,12 +320,6 @@ test('the wheel glides from section to section and settles on them', async ({ pa
   // Heading for the map, it comes to rest exactly on it.
   await expect.poll(() => screens(page)).toBe(1)
   await expect(page.locator('nav [aria-current]')).toHaveText('Work')
-
-  // Now the wheel belongs to the map, and the page stays where it is.
-  await expect(page.locator('.zoom-level__value')).toHaveText('1.0×', { timeout: 9000 })
-  await page.mouse.wheel(0, -240)
-  await expect(page.locator('.zoom-level__value')).not.toHaveText('1.0×')
-  expect(await screens(page)).toBe(1)
 })
 
 test('keys glide too, and a click on the route line stops exactly at its section', async ({ page }) => {

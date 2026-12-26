@@ -43,6 +43,11 @@ export const OverviewIcon = (props: IconProps) => (
     <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
   </Icon>
 )
+export const ExpandIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />
+  </Icon>
+)
 export const LocateIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M20 4 4 10.800l7 2.200 2.200 7L20 4Z" />

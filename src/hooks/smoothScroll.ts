@@ -5,11 +5,9 @@ import { SECTIONS } from './useActiveSection'
 const WANTED = '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
 /** Milliseconds without a wheel event before the page settles on a section. */
 const REST = 200
-/** Milliseconds a turn of the wheel stays with the page once it began there. */
-const HOLD = 250
 
 let lenis: Lenis | undefined
-let lastWheel = -Infinity
+let held = false
 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)
 
@@ -21,8 +19,21 @@ export function glideTo(section: HTMLElement) {
   return true
 }
 
-/** True while a wheel movement that began on the page is passing over the map. */
-export const pageHasWheel = (event: WheelEvent) => !!lenis && !event.ctrlKey && event.timeStamp - lastWheel < HOLD
+/** Keeps the page still while something covers it. Returns the way to let go again. */
+export function holdPage() {
+  const at = window.scrollY
+  const { classList } = document.documentElement
+  held = true
+  classList.add('is-held')
+  lenis?.stop()
+  return () => {
+    if (!held) return
+    held = false
+    classList.remove('is-held')
+    if (Math.abs(window.scrollY - at) > 1) window.scrollTo({ top: at, behavior: 'instant' })
+    lenis?.start()
+  }
+}
 
 /**
  * Comes to rest on a section when the scroll, begun at `from`, is heading for one
@@ -68,12 +79,6 @@ export function startSmoothScroll() {
       smoothKeyboard: true,
       // Runs only while something moves, so a still page costs nothing.
       autoRaf: true,
-      virtualScroll: ({ event }) => {
-        // The map has already used this one to zoom.
-        if (event.defaultPrevented) return false
-        if (event.type === 'wheel') lastWheel = event.timeStamp
-        return true
-      },
     })
     scroller.on('virtual-scroll', ({ event, deltaY }) => {
       if (event.ctrlKey || !deltaY) return
@@ -84,6 +89,7 @@ export function startSmoothScroll() {
         if (scroller.isScrolling === 'smooth') from = settle(scroller, from, deltaY > 0)
       }, REST)
     })
+    if (held) scroller.stop()
     lenis = scroller
   }
 

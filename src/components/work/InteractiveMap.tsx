@@ -6,6 +6,8 @@ import { useMapGestures } from './useMapGestures'
 
 interface InteractiveMapProps {
   active: boolean
+  /** On the full screen it takes the wheel, touch and keys as well. */
+  full: boolean
   camera: MapCamera
   journey: Journey
   stageRef: RefObject<HTMLDivElement | null>
@@ -21,6 +23,7 @@ interface InteractiveMapProps {
  */
 export function InteractiveMap({
   active,
+  full,
   camera,
   journey,
   stageRef,
@@ -38,15 +41,15 @@ export function InteractiveMap({
     return () => observer.disconnect()
   }, [camera, stageRef])
 
-  useMapGestures(stageRef, camera, { onUserMove, onReset })
+  useMapGestures(stageRef, camera, { full, onUserMove, onReset })
 
   return (
     <div
       ref={stageRef}
       className="map-stage"
-      tabIndex={0}
+      tabIndex={full ? 0 : undefined}
       role="group"
-      aria-label="City map of projects. Arrow keys pan, plus and minus zoom, zero resets the view."
+      aria-label={`City map of projects.${full ? ' Arrow keys pan, plus and minus zoom, zero resets the view.' : ''}`}
     >
       <MapLayers camera={camera} journey={journey} active={active} />
       {children}

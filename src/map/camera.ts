@@ -1,4 +1,5 @@
 import type { Bounds } from './geometry'
+import { blend } from './trip'
 
 /** World point at the middle of the viewport, plus zoom (screen px per unit). */
 export interface View {
@@ -12,6 +13,13 @@ export interface Viewport {
   height: number
 }
 
+export interface Covered {
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+
 type Motion =
   | { type: 'zoom'; k: number; screenX: number; screenY: number }
   | { type: 'glide'; vx: number; vy: number }
@@ -22,6 +30,7 @@ type Motion =
       start: number
       duration: number
       ease: (t: number) => number
+      free: boolean
       done: (completed: boolean) => void
     }
 
@@ -43,6 +52,8 @@ export class MapCamera {
   view: View = { x: 1600, y: 1500, k: 0.45 }
   viewport: Viewport = { width: 1, height: 1 }
   minZoom = 0.2
+  /** Part of the view that lies under the list of projects, in screen pixels. */
+  covered: Covered | null = null
   readonly maxZoom = MAX_ZOOM
 
   #motion: Motion | null = null
@@ -50,6 +61,8 @@ export class MapCamera {
   #last = 0
   #listeners = new Map<(view: View, viewport: Viewport) => void, { always: boolean }>()
   #hushed = false
+  /** While its frame grows or shrinks, the view may lie outside the usual limits. */
+  #free = false
   #expecting = new Set<(view: View) => void>()
 
   constructor(
@@ -91,6 +104,7 @@ export class MapCamera {
   }
 
   resize(viewport: Viewport) {
+    if (viewport.width === this.viewport.width && viewport.height === this.viewport.height) return
     const first = this.viewport.width === 1
     const wasOverview = first || Math.abs(this.view.k - this.minZoom) < 0.001
     this.viewport = viewport
@@ -98,27 +112,45 @@ export class MapCamera {
     this.set(wasOverview ? this.overview() : this.view)
   }
 
+  /**
+   * Moves to a frame of another size without the picture moving on screen: `dx`
+   * and `dy` are how far the middle of the frame has moved. A flight or a trip
+   * should follow, which brings the view back within its limits.
+   */
+  reframe(viewport: Viewport, dx: number, dy: number) {
+    this.stop()
+    const { x, y, k } = this.view
+    this.viewport = viewport
+    this.minZoom = this.overview().k
+    this.#free = true
+    this.set({ x: x + dx / k, y: y + dy / k, k })
+  }
+
   /** The view that frames `bounds` with `padding` screen pixels around it. */
-  fit(bounds: Bounds, padding: number, maxZoom = MAX_ZOOM): View {
+  fit(bounds: Bounds, padding: number, maxZoom = MAX_ZOOM, viewport = this.viewport): View {
     const width = Math.max(1, bounds.maxX - bounds.minX)
     const height = Math.max(1, bounds.maxY - bounds.minY)
     const k = Math.min(
-      Math.max(80, this.viewport.width - padding * 2) / width,
-      Math.max(80, this.viewport.height - padding * 2) / height,
+      Math.max(80, viewport.width - padding * 2) / width,
+      Math.max(80, viewport.height - padding * 2) / height,
       maxZoom,
     )
     return { x: (bounds.minX + bounds.maxX) / 2, y: (bounds.minY + bounds.maxY) / 2, k }
   }
 
   /** Everything of interest, but never so far out that the sheet's edge shows. */
-  overview(): View {
-    const view = this.fit(this.content, 0)
-    const cover = Math.max(this.viewport.width / this.world.width, this.viewport.height / this.world.height)
+  overview(viewport = this.viewport): View {
+    const view = this.fit(this.content, 0, MAX_ZOOM, viewport)
+    const cover = Math.max(viewport.width / this.world.width, viewport.height / this.world.height)
     return { ...view, k: Math.max(view.k, cover) }
   }
 
   set(view: View) {
-    this.view = this.#constrain(view)
+    const within = this.#constrain(view)
+    const settled = Math.hypot(within.x - view.x, within.y - view.y) * view.k < 0.5 && within.k <= view.k * 1.0005
+    const leaving = this.#motion?.type === 'flight' && this.#motion.free
+    if (settled && !leaving) this.#free = false
+    this.view = this.#free ? view : within
     this.#notify()
   }
 
@@ -137,6 +169,7 @@ export class MapCamera {
   /** Moves by screen pixels, following the pointer exactly. */
   panBy(dx: number, dy: number) {
     this.stop()
+    this.#free = false
     this.set({ ...this.view, x: this.view.x - dx / this.view.k, y: this.view.y - dy / this.view.k })
   }
 
@@ -158,8 +191,11 @@ export class MapCamera {
     this.#applyZoom(clamp(k, this.minZoom, this.maxZoom), screenX, screenY)
   }
 
-  /** Resolves true on arrival, false if something else took over the camera. */
-  flyTo(to: View, duration: number, ease = easeInOut): Promise<boolean> {
+  /**
+   * Resolves true on arrival, false if something else took over the camera.
+   * With `free`, it may end outside the limits: the frame is about to shrink.
+   */
+  flyTo(to: View, duration: number, ease = easeInOut, free = false): Promise<boolean> {
     return new Promise((resolve) => {
       if (duration <= 0) {
         this.stop()
@@ -167,8 +203,9 @@ export class MapCamera {
         resolve(true)
         return
       }
-      const target = this.#constrain(to)
-      this.#run({ type: 'flight', from: this.view, to: target, start: performance.now(), duration, ease, done: resolve })
+      const target = free ? to : this.#constrain(to)
+      this.#free ||= free
+      this.#run({ type: 'flight', from: this.view, to: target, start: performance.now(), duration, ease, free, done: resolve })
     })
   }
 
@@ -208,14 +245,7 @@ export class MapCamera {
       finished = Math.hypot(motion.vx, motion.vy) < 0.02
     } else {
       const progress = clamp((now - motion.start) / motion.duration, 0, 1)
-      const t = motion.ease(progress)
-      const { from, to } = motion
-      this.set({
-        x: from.x + (to.x - from.x) * t,
-        y: from.y + (to.y - from.y) * t,
-        // Interpolating in log space keeps the zoom rate feeling constant.
-        k: from.k * (to.k / from.k) ** t,
-      })
+      this.set(blend(motion.from, motion.to, motion.ease(progress)))
       finished = progress >= 1
     }
 
@@ -231,6 +261,7 @@ export class MapCamera {
   }
 
   #applyZoom(k: number, screenX: number, screenY: number) {
+    this.#free = false
     const offsetX = screenX - this.viewport.width / 2
     const offsetY = screenY - this.viewport.height / 2
     const worldX = this.view.x + offsetX / this.view.k
