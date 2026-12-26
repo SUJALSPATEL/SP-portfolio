@@ -9,7 +9,7 @@ test('phone layout fits and a tap starts a trip', async ({ page }) => {
   await page.goto('/#work')
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
   await arrive(page)
-  await page.getByRole('button', { name: 'Lumen-ex, Long Beach' }).tap()
+  await page.locator('#marker-lumen-ex').tap()
   await expect(page.getByRole('dialog', { name: 'Lumen-ex' })).toBeVisible({ timeout: 9000 })
   await page.getByRole('button', { name: 'Back to map' }).tap()
   await expect(page.getByRole('dialog')).toHaveCount(0)

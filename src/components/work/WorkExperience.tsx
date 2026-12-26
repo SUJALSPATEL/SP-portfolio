@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CloseIcon, ExpandIcon } from '@/components/ui/icons'
-import { projects, type Project } from '@/content/projects'
+import { ExpandIcon } from '@/components/ui/icons'
+import { neighbours, projects, type Project } from '@/content/projects'
 import { MAP_PATH, navigate, projectPath, sectionPath, useRoute } from '@/hooks/route'
 import { MapCamera } from '@/map/camera'
 import { boundsOf } from '@/map/geometry'
 import { nodes, START_NODE } from '@/map/roads'
 import { WORLD } from '@/map/world'
-import { DestinationList } from './DestinationList'
 import { InteractiveMap } from './InteractiveMap'
 import { wantsCalm } from './layout'
 import { MapControls } from './MapControls'
 import { MapLegend } from './MapLegend'
+import { MapPanel } from './MapPanel'
 import { PlayerMarker } from './PlayerMarker'
 import { ProjectDetailCard } from './ProjectDetailCard'
+import { ProjectIndex } from './ProjectIndex'
 import { ProjectMarker } from './ProjectMarker'
 import { Rehearsal } from './Rehearsal'
 import { RouteAnimator } from './RouteAnimator'
@@ -49,7 +50,8 @@ export function WorkExperience({ active }: { active: boolean }) {
   const returnTo = useRef<string | null>(null)
   const expanded = useFullScreen({ frame, slot, camera, full })
   const travelling = phase === 'lifting' || phase === 'crossing' || phase === 'dropping'
-  const open = phase === 'open'
+  // The address changes before the trip begins; until then this is not that place.
+  const open = phase === 'open' && journey.node === selected?.nodeId
   const here = projects.find(({ id }) => id === currentId)
 
   // Opening shot: start close on the visitor, pull out to the whole city.
@@ -101,6 +103,8 @@ export function WorkExperience({ active }: { active: boolean }) {
     (project: Project) => navigate(projectPath(project.id), { from: exploring ? 'map' : 'page' }),
     [exploring],
   )
+  /** Previous and Next: closing still leads back to where the tour began. */
+  const visit = useCallback((project: Project) => navigate(projectPath(project.id), { from }), [from])
   const explore = useCallback(() => navigate(MAP_PATH), [])
   const leave = useCallback(() => navigate(sectionPath('work')), [])
   const close = useCallback(() => (from === 'map' ? navigate(MAP_PATH) : leave()), [from, leave])
@@ -158,14 +162,21 @@ export function WorkExperience({ active }: { active: boolean }) {
   useEffect(() => {
     if (!full) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
+      if (open && selected && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        const { previous, next } = neighbours(selected.id)
+        const project = event.key === 'ArrowLeft' ? previous : next
+        if (project) visit(project)
+        return
+      }
+      if (event.key !== 'Escape') return
       if (travelling) journey.skip()
       else if (selected) close()
       else leave()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [full, travelling, selected, close, leave, journey])
+  }, [full, travelling, open, selected, close, leave, visit, journey])
 
   return (
     <section id="work" className="scene work" tabIndex={-1} aria-labelledby="work-title">
@@ -226,45 +237,29 @@ export function WorkExperience({ active }: { active: boolean }) {
             </button>
           )}
           {expanded && (
-            <div className="work__panel">
-              <button type="button" className="work__exit" onClick={leave}>
-                <CloseIcon />
-                Exit map
-              </button>
-              <p className="work__status" aria-live="polite">
-                {travelling && selected
+            <MapPanel
+              status={
+                travelling && selected
                   ? `On the way to ${selected.name}`
                   : open && selected
                     ? `You’re at ${selected.name}`
-                    : 'Pick a place and I’ll take you there.'}
-              </p>
-              {travelling && (
-                <button type="button" className="work__skip" onClick={() => journey.skip()}>
-                  Skip
-                </button>
-              )}
-              <div className="work__places" inert={open}>
-                <DestinationList
-                  currentId={currentId}
-                  disabled={travelling}
-                  onSelect={select}
-                  onHighlight={setHighlightedId}
-                />
-              </div>
-            </div>
+                    : 'Pick a place and I’ll take you there.'
+              }
+              currentId={currentId}
+              travelling={travelling}
+              open={open}
+              onExit={leave}
+              onSkip={() => journey.skip()}
+              onSelect={select}
+              onHighlight={setHighlightedId}
+            />
           )}
-          <ProjectDetailCard project={open ? selected : null} onClose={close} />
+          <ProjectDetailCard project={open ? selected : null} onClose={close} onVisit={visit} />
         </div>
       </div>
 
       <div className="work__index" inert={full}>
-        <DestinationList
-          idPrefix="pick-"
-          currentId={currentId}
-          disabled={travelling}
-          onSelect={select}
-          onHighlight={setHighlightedId}
-        />
+        <ProjectIndex currentId={currentId} onSelect={select} onHighlight={setHighlightedId} />
       </div>
     </section>
   )

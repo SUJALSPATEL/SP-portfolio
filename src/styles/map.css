@@ -27,7 +27,7 @@
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 25rem);
   gap: 1.6rem 2.25rem;
-  padding: 2.75rem 7.5rem 2.75rem clamp(1.5rem, 3.2vw, 3.5rem);
+  padding: 2.5rem 7.5rem 2.5rem clamp(1.5rem, 3.2vw, 3.5rem);
   background: var(--ground);
   color: var(--ink);
 }
@@ -49,7 +49,8 @@
 }
 .work__slot {
   position: relative;
-  height: clamp(24rem, 100svh - 14.5rem, 52rem);
+  /* As tall as the list beside it, which fits a laptop screen. */
+  min-height: clamp(24rem, 100svh - 14.5rem, 52rem);
   border-radius: var(--radius-l);
   background: #14160f;
 }
@@ -161,14 +162,44 @@ html.is-held {
   pointer-events: none;
 }
 
-/* Drawn once in advance, see Rehearsal.tsx: just above nothing, so it is not skipped. */
+/*
+ * Drawn once in advance, see Rehearsal.tsx: just above nothing, so it is not
+ * skipped, and as large as the real thing, which takes the full screen.
+ */
 .rehearsal {
-  position: absolute;
-  z-index: 1;
+  position: fixed;
+  z-index: 39;
   inset: 0;
   overflow: hidden;
-  opacity: 0.004;
   pointer-events: none;
+}
+/* Each part by itself, not the whole at once: that is how they will be drawn. */
+.rehearsal > * {
+  opacity: 0.004 !important;
+}
+.rehearsal .work__places {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.rehearsal .place-card {
+  animation: rehearse-card 0.6s linear infinite alternate;
+}
+@keyframes rehearse-card {
+  from {
+    transform: translateY(22px) scale(0.96);
+  }
+}
+/* Opening up to the full screen cuts the map out with round corners. */
+[data-rehearsing]:not([data-full]) {
+  animation: rehearse-clip 0.5s linear infinite alternate;
+}
+@keyframes rehearse-clip {
+  from {
+    clip-path: inset(0 round 14px);
+  }
+  to {
+    clip-path: inset(1px round 13px);
+  }
 }
 [data-rehearsing] :is(.map-focus, .map-haze) {
   opacity: 0.004 !important;
@@ -312,21 +343,20 @@ html.is-held {
 }
 .marker__label {
   position: absolute;
-  bottom: 56px;
+  bottom: 53px;
   left: 50%;
-  padding: 0.4rem 0.7rem;
+  padding: 0.22rem 0.5rem;
   border-radius: 3px;
   background: #0f0f0e;
   color: #f1efe9;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 560;
   line-height: 1.2;
   white-space: nowrap;
-  opacity: 0;
-  translate: -50% 5px;
+  translate: -50% 0;
   transition:
-    opacity 0.18s,
-    translate 0.3s var(--ease-out);
+    background-color var(--quick),
+    color var(--quick);
   pointer-events: none;
 }
 .marker[data-side='left'] .marker__label {
@@ -347,12 +377,13 @@ html.is-held {
   --badge: #f1efe9;
   --glyph: #0f0f0e;
 }
-.marker:is(:hover, :focus-visible, [data-highlighted], [data-state='target']) .marker__label {
-  opacity: 1;
+.marker:is(:hover, :focus-visible, [data-highlighted]) .marker__label {
+  background: #f1efe9;
+  color: #0f0f0e;
 }
-.marker[data-side='top']:is(:hover, :focus-visible, [data-highlighted], [data-state='target'])
-  .marker__label {
-  translate: -50% 0;
+/* Waiting at the edge it is only a hint; the name comes when asked for. */
+.marker[data-outside]:not(:hover, :focus-visible, [data-highlighted]) .marker__label {
+  opacity: 0;
 }
 .marker:focus-visible .marker__glyph {
   outline: 2px solid #f0ece2;
@@ -694,9 +725,103 @@ html.is-held {
   text-decoration: underline;
 }
 
-/* The page's own list: the same rows, on the page's ground. */
-.work__index .destinations button {
-  background: none;
+/* The page's own list, beside the map. */
+.index-group h3 {
+  margin: 0.75rem 0 0.3rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.index-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: 0.7rem;
+  padding: 0.55rem 0.9rem 0.65rem;
+  border-top: 1px solid var(--line);
+  transition: background-color var(--quick);
+}
+.index-row:hover {
+  background: var(--surface);
+}
+.index-row > button {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 1.125rem;
+  font-weight: 560;
+  line-height: 1.35;
+  text-align: left;
+}
+/* The whole row answers to the button. */
+.index-row > button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.index-row > button:focus-visible {
+  outline: none;
+}
+.index-row > button:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.index-row > button svg {
+  flex: none;
+  font-size: 1.2rem;
+}
+.index-row > button[aria-current] svg {
+  color: var(--accent);
+}
+.tag {
+  justify-self: start;
+  padding: 0.12rem 0.45rem;
+  border-radius: 3px;
+  background: var(--surface-hover);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.index-row > p {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  padding-left: 1.85rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+.index-row > p b {
+  color: var(--ink);
+  font-weight: 450;
+}
+.index-row__links {
+  grid-area: 1 / 3;
+  display: flex;
+  gap: 0.15rem;
+}
+.index-row__links a {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.75rem;
+  padding: 0 0.4rem;
+  border-radius: 3px;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.index-row__links a:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+.index-row__links svg {
+  font-size: 0.8rem;
 }
 
 @media (max-width: 1099px) {
@@ -704,6 +829,7 @@ html.is-held {
     grid-template: auto auto auto / minmax(0, 1fr);
   }
   .work__slot {
+    min-height: 0;
     height: clamp(24rem, 62svh, 44rem);
   }
 }
@@ -713,9 +839,27 @@ html.is-held {
     gap: 1.25rem;
     padding: 3.25rem 0 calc(6.5rem + env(safe-area-inset-bottom));
   }
-  .work__intro,
-  .work__index {
+  .work__intro {
     padding-inline: 1.5rem;
+  }
+  .index-group h3 {
+    padding-inline: 1.5rem;
+  }
+  .index-row {
+    padding: 0.9rem 1.5rem 0.35rem;
+  }
+  .index-row__links {
+    grid-area: 3 / 1 / auto / -1;
+    gap: 0.5rem;
+    padding-left: 1.45rem;
+  }
+  .index-row__links a {
+    min-height: 2.75rem;
+    font-size: 0.9375rem;
+  }
+  .marker__label {
+    padding: 0.15rem 0.4rem;
+    font-size: 0.8125rem;
   }
   .work__slot {
     height: clamp(19rem, 54svh, 38rem);
@@ -800,6 +944,7 @@ html.is-held {
     font-size: 2rem;
   }
   .work__slot {
+    min-height: 0;
     height: max(15rem, 100svh - 6.5rem);
   }
   .work__explore {

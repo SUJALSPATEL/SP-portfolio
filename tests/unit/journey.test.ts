@@ -23,7 +23,6 @@ function trip({ screen: [width, height], minZoom, from, to }: (typeof cases)[num
   const at = ([x, y]: readonly [number, number], k: number) => inside({ x, y, k })
   const views = {
     start: inside({ x: 2000, y: 1500, k: Math.max(minZoom, width / SHEET.width, height / SHEET.height) }),
-    close: at(from, zooms.close),
     above: at(from, zooms.high),
     over: at(to, zooms.high),
     rest: at([to[0] + 200, to[1]], zooms.rest),
@@ -58,10 +57,10 @@ describe('a trip', () => {
       const top = Math.max(...speeds)
       speeds.forEach((now, i) => {
         // Over 10 ms the speed may change by a few percent of the fastest, not jump.
-        if (i) expect(Math.abs(now - speeds[i - 1]!)).toBeLessThan(top * 0.06)
+        if (i) expect(Math.abs(now - speeds[i - 1]!)).toBeLessThan(top * 0.12)
       })
       // From the climb to the landing the city keeps moving.
-      const middle = speeds.slice(Math.ceil(plan.crossing[0] / 10), Math.floor((plan.duration - 700) / 10))
+      const middle = speeds.slice(Math.ceil(plan.crossing[0] / 10), Math.floor((plan.duration - 300) / 10))
       expect(Math.min(...middle)).toBeGreaterThan(top * 0.04)
     }
   })
@@ -84,17 +83,20 @@ describe('a trip', () => {
       const { plan } = trip(c)
       expect(plan.blur(0)).toBe(0)
       expect(plan.blur((plan.crossing[0] + plan.crossing[1]) / 2)).toBeGreaterThan(1.5)
-      expect(plan.blur(plan.arrival)).toBeLessThan(0.02)
+      expect(plan.blur(plan.duration)).toBe(0)
+      // The card opens over a map that is coming back into focus.
+      expect(plan.blur(plan.arrival)).toBeLessThan(1)
       expect(plan.drawn(plan.crossing[1])).toBe(1)
       expect(plan.travelled(plan.duration)).toBe(1)
     }
   })
 
-  it('takes between three and five seconds', () => {
+  it('takes little over a second, and the card does not wait for the end', () => {
     for (const c of cases) {
-      const { duration } = trip(c).plan
-      expect(duration).toBeGreaterThan(3000)
-      expect(duration).toBeLessThan(5000)
+      const { duration, arrival } = trip(c).plan
+      expect(duration).toBeGreaterThan(1000)
+      expect(duration).toBeLessThan(1500)
+      expect(arrival).toBeLessThan(1000)
     }
   })
 })

@@ -4,12 +4,13 @@ import { MapCamera } from '@/map/camera'
 import type { Bounds } from '@/map/geometry'
 import { Journey, type JourneyPhase } from '@/map/journey'
 import { WORLD } from '@/map/world'
+import { MapPanel } from './MapPanel'
 import { PlayerMarker } from './PlayerMarker'
 import { CardBody } from './ProjectDetailCard'
 import { ProjectMarker } from './ProjectMarker'
 import { RouteAnimator } from './RouteAnimator'
 
-const PACE = 8
+const PACE = 2.5
 const [project] = projects
 
 /**
@@ -26,7 +27,7 @@ export function Rehearsal({ content, onDone }: { content: Bounds; onDone: () => 
     () =>
       new Journey({
         camera,
-        pace: PACE,
+        pace: () => PACE,
         onPhase: setPhase,
         prefersReducedMotion: () => false,
         restingOffset: () => ({ x: -camera.viewport.width * 0.33, y: 0 }),
@@ -52,6 +53,7 @@ export function Rehearsal({ content, onDone }: { content: Bounds; onDone: () => 
       <RouteAnimator camera={camera} journey={journey} />
       <ProjectMarker decorative project={project!} camera={camera} state="target" highlighted={false} disabled />
       <PlayerMarker camera={camera} journey={journey} />
+      <MapPanel status={`On the way to ${project!.name}`} currentId={null} travelling open={false} />
       <div className="place-card">
         <CardBody decorative project={project!} />
       </div>

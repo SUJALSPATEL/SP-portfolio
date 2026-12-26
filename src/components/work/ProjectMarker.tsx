@@ -43,17 +43,20 @@ export const ProjectMarker = memo(function ProjectMarker({
       const marker = element.current!
       const at = camera.toScreen(x, y)
       // Waiting pins stay clear of the panel that lists the projects.
-      const left = besidePanel && camera.covered ? camera.covered.right + 50 : EDGE
+      const { covered } = camera
+      const left = besidePanel && covered?.left === 0 && at.y < covered.bottom ? covered.right + 50 : EDGE
       const sx = Math.min(width - EDGE, Math.max(left, at.x))
       const sy = Math.min(height - EDGE, Math.max(EDGE, at.y))
       const outside = Math.hypot(sx - at.x, sy - at.y) > EDGE / 2
       marker.style.transform = `translate3d(${sx.toFixed(2)}px, ${sy.toFixed(2)}px, 0)`
       marker.toggleAttribute('data-outside', outside)
-      // Keep the hover label inside the frame.
-      marker.dataset.side = sx > width - 130 ? 'left' : sx < 130 ? 'right' : 'top'
+      // The name goes above the pin, or beside it where that would leave the frame.
+      const half = project.name.length * 3.6 + 10
+      const beside = sy < 84 || sx > width - half || sx < half
+      marker.dataset.side = !beside ? 'top' : sx > width / 2 ? 'left' : 'right'
     }
     return camera.subscribe(place, { always: state === 'target' })
-  }, [camera, project.nodeId, besidePanel, state])
+  }, [camera, project, besidePanel, state])
 
   return (
     <button
@@ -63,7 +66,8 @@ export const ProjectMarker = memo(function ProjectMarker({
       className="marker"
       data-state={state}
       data-highlighted={highlighted || undefined}
-      aria-label={`${project.name}, ${project.district}${state === 'here' ? ' (you are here)' : ''}`}
+      aria-label={`${project.name}${state === 'here' ? ' (you are here)' : ''}`}
+      aria-description={`On the map in ${project.district}`}
       aria-disabled={disabled || undefined}
       onClick={() => {
         if (!disabled) onSelect?.(project)

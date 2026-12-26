@@ -24,9 +24,8 @@ export function blend(from: View, to: View, t: number): View {
 }
 
 export interface TripViews {
-  /** Where the camera is now, then close on the visitor, then high above them. */
+  /** Where the camera is now, then high above the visitor. */
   start: View
-  close: View
   above: View
   /** High above the destination, then at rest beside its card. */
   over: View
@@ -49,40 +48,36 @@ export interface Trip {
 
 /** Zoom levels for a trip that spans `distance` units on the map. */
 export function tripZooms(distance: number, minZoom: number, viewportWidth: number) {
-  const close = clamp(minZoom * 3, 1.35, 1.9)
   // High enough to see the whole move, but with room left to travel across.
   const floor = minZoom * 1.15
-  const high = clamp((viewportWidth * 0.5) / Math.max(1, distance), floor, Math.max(floor, close / 2))
-  return { close, high, rest: Math.max(1.5, high * 1.6) }
+  const high = clamp((viewportWidth * 0.5) / Math.max(1, distance), floor, Math.max(floor, 0.75))
+  return { high, rest: Math.max(1.5, high * 1.6) }
 }
 
 /**
- * One unbroken camera move: in on the visitor, up out of focus, across the
- * city and down into focus. Each part starts before the last one has ended, so
- * the camera never stops on the way.
+ * One unbroken camera move: up out of focus, across the city and down into
+ * focus, in little over a second. Each part starts before the last one has
+ * ended, so the camera never stops on the way.
  */
 export function planTrip(views: TripViews, distance: number): Trip {
-  // Already close? Then there is nothing to move in on.
-  const approach = views.start.k < views.close.k * 0.75 ? 950 : 0
-  const lift = [approach * 0.72, approach * 0.72 + 1350] as const
-  const cross = clamp(1250 + distance * 0.32, 1350, 1950)
-  const crossing = [lift[1] - 620, lift[1] - 620 + cross] as const
-  const drop = [crossing[1] - 720, crossing[1] + 1080] as const
+  const lift = [0, 560] as const
+  const cross = clamp(440 + distance * 0.09, 500, 640)
+  const crossing = [180, 180 + cross] as const
+  const drop = [crossing[1] - 320, crossing[1] + 560] as const
   const duration = drop[1]
 
   return {
     duration,
     crossing,
-    arrival: duration - 330,
+    arrival: duration - 400,
     view(time) {
-      const near = approach ? blend(views.start, views.close, during(time, 0, approach)) : views.start
-      const leaving = blend(near, views.above, during(time, ...lift))
+      const leaving = blend(views.start, views.above, during(time, ...lift))
       const landing = blend(views.over, views.rest, during(time, ...drop))
       return blend(leaving, landing, during(time, ...crossing))
     },
     blur: (time) =>
-      2 * during(time, lift[0] + 60, lift[1] - 100) * (1 - during(time, drop[0] + 240, drop[1] - 260)),
-    drawn: (time) => during(time, lift[0], crossing[0] + 250),
-    travelled: (time) => during(time, crossing[0], crossing[1] + 120),
+      2 * during(time, 30, lift[1] - 180) * (1 - during(time, drop[0] + 200, drop[1] - 240)),
+    drawn: (time) => during(time, 0, crossing[0] + 180),
+    travelled: (time) => during(time, crossing[0], crossing[1] + 100),
   }
 }

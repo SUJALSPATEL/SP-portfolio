@@ -18,15 +18,15 @@ export interface JourneyOptions {
   camera: MapCamera
   onPhase: (phase: JourneyPhase) => void
   prefersReducedMotion: () => boolean
-  /** Runs everything this many times faster. */
-  pace?: number
+  /** How many times faster than planned to run. */
+  pace?: () => number
   /** Screen offset from the viewport centre where a destination should rest. */
   restingOffset: () => { x: number; y: number }
 }
 
 const LONGEST_FRAME = 34
 /** By now the old close-up has faded, so the one for the destination may replace it. */
-const EXPECT_AFTER = 700
+const EXPECT_AFTER = 240
 
 /**
  * Runs one trip from the visitor's position to a project, as a character
@@ -91,7 +91,7 @@ export class Journey {
         onPhase('crossing')
         this.#publish({ route: { line, start: 0, end: line.total } })
         camera.set(camera.fit(boundsOf(line.points), Math.min(150, camera.viewport.width * 0.16), 1.1))
-        await this.#animate(600, () => {})
+        await this.#animate(350, () => {})
         if (!current()) return
         this.#arrive(destination, line)
       }
@@ -107,7 +107,7 @@ export class Journey {
       // Already there: just move back in.
       onPhase('dropping')
       const from = camera.view
-      await this.#animate(1200, (time) => current() && this.#look(blend(from, rest, smooth(time / 1200))))
+      await this.#animate(600, (time) => current() && this.#look(blend(from, rest, smooth(time / 600))))
       if (current()) onPhase('open')
       return
     }
@@ -115,7 +115,6 @@ export class Journey {
     const trip = planTrip(
       {
         start: camera.view,
-        close: camera.fitWithin(this.#above(zooms.close)),
         above: camera.fitWithin(this.#above(zooms.high)),
         over: camera.fitWithin(this.#above(zooms.high, 0, nodes[destination as NodeId])),
         rest,
@@ -230,7 +229,7 @@ export class Journey {
    */
   #animate(duration: number, step: (time: number) => void) {
     return new Promise<void>((resolve) => {
-      const { pace = 1 } = this.options
+      const pace = this.options.pace?.() ?? 1
       let last = performance.now()
       let time = 0
       const finish = () => {

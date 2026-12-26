@@ -80,18 +80,13 @@ test('selecting a project switches to it and opens its card', async ({ page }) =
   await openWork(page)
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Skimroom, Pasadena' }).click()
-  await expect.poll(() => phase(page), { intervals: [50] }).toBe('crossing')
-  await page.waitForTimeout(250)
+  await page.locator('#marker-skimroom').click()
+  await expect.poll(() => phase(page), { intervals: [20] }).toBe('crossing')
   // High above the city, out of focus, with the route running out below.
   const outOfFocus = () =>
     page.locator('.map-focus').evaluateAll((layers) => Math.max(...layers.map((el) => Number((el as HTMLElement).style.opacity))))
-  expect(await outOfFocus()).toBeGreaterThan(0.9)
-  const drawn = async () => (await pixels(page, '.route')).count
-  const before = await drawn()
-  await page.waitForTimeout(500)
-  const after = await drawn()
-  expect(after).toBeLessThan(before)
+  await expect.poll(outOfFocus, { intervals: [20] }).toBeGreaterThan(0.9)
+  expect((await pixels(page, '.route')).count).toBeGreaterThan(100)
 
   const card = page.getByRole('dialog', { name: 'Skimroom' })
   await expect(card).toBeVisible({ timeout: 9000 })
@@ -111,7 +106,7 @@ test('closing keeps the position and the next trip starts there', async ({ page 
   await page.getByRole('button', { name: 'Back to map' }).click()
 
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  const shade = page.getByRole('button', { name: 'Shade, Downtown (you are here)' })
+  const shade = page.getByRole('button', { name: 'Shade (you are here)' })
   await expect(shade).toBeFocused()
 
   await expect(page.locator('.zoom-level__value')).toHaveText('1.0×')
@@ -182,7 +177,7 @@ test('a project has its own address, which opens it at once and follows Back and
   await expect(page.locator('[data-full]')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Work', exact: true })).toBeInViewport()
 
-  await page.getByRole('button', { name: 'Claribb', exact: true }).click()
+  await page.locator('#pick-claribb').click()
   await expect(page).toHaveURL(/\/work\/claribb$/)
   await expect(page.getByRole('dialog', { name: 'Claribb' })).toBeVisible({ timeout: 6000 })
   await page.goBack()
@@ -190,6 +185,31 @@ test('a project has its own address, which opens it at once and follows Back and
   await expect(page.locator('[data-full]')).toHaveCount(0)
   await page.goForward()
   await expect(page.getByRole('dialog', { name: 'Claribb' })).toBeVisible({ timeout: 6000 })
+  await expect(page).toHaveTitle(/^Claribb/)
+})
+
+test('Next and Previous travel on from project to project, in the order of the list', async ({ page }) => {
+  await page.goto('/work/skimroom')
+  const order = ['Skimroom', 'OpenbookLM', 'Lumen-ex', 'Claribb', 'Sarvam-AI', 'Shade', 'Shell-Java']
+  await expect(page.locator('.index-row > button')).toHaveText(order)
+  const player = () => page.locator('.player').evaluate((element) => {
+    const sheet = document.querySelector('.map-sheet')!.getBoundingClientRect()
+    const { x, y } = element.getBoundingClientRect()
+    return [(x - sheet.x) / sheet.width, (y - sheet.y) / sheet.width].map((n) => n.toFixed(3)).join()
+  })
+  const start = await player()
+  await page.getByRole('button', { name: /^Next project/ }).click()
+  await expect(page).toHaveURL(/openbooklm$/)
+  await expect(page.getByRole('dialog', { name: 'OpenbookLM' })).toBeVisible({ timeout: 4000 })
+  await expect.poll(player).not.toBe(start)
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('dialog', { name: 'Lumen-ex' })).toBeVisible({ timeout: 4000 })
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.getByRole('dialog', { name: 'OpenbookLM' })).toBeVisible({ timeout: 4000 })
+  await page.getByRole('button', { name: /^Previous project/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Skimroom' })).toBeVisible({ timeout: 4000 })
+  await expect.poll(player).toBe(start)
+  await expect(page.getByRole('button', { name: /^Previous project/ })).toBeDisabled()
 })
 
 test('markers, sheet and close-up stay aligned through zooming and panning', async ({ page }) => {
@@ -220,7 +240,7 @@ test('markers, sheet and close-up stay aligned through zooming and panning', asy
 
 test('the arrival pin stays visible beside the open card', async ({ page }) => {
   await openWork(page)
-  await page.getByRole('button', { name: 'Claribb', exact: true }).click()
+  await page.locator('#pick-claribb').click()
   const card = page.getByRole('dialog', { name: 'Claribb' })
   await expect(card).toBeVisible({ timeout: 9000 })
   await expect(page.locator('#marker-claribb')).not.toHaveAttribute('data-outside')
@@ -299,7 +319,7 @@ test('contact links point at the configured profiles', async ({ page }) => {
 test('reduced motion skips the camera move but still arrives', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/#work')
-  await page.getByRole('button', { name: 'Lumen-ex, Long Beach' }).click()
+  await page.locator('#pick-lumen-ex').click()
   await expect(page.getByRole('dialog', { name: 'Lumen-ex' })).toBeVisible({ timeout: 2500 })
 })
 

@@ -7,9 +7,9 @@ import { labels } from '@/map/world'
 
 const SHIELDS_FROM = 0.55
 
-/** Screen space a project pin covers, relative to its place. */
-const pins = projects.map((project) => nodes[project.nodeId as NodeId])
-const PIN = { left: -24, right: 24, top: -50, bottom: 4 }
+/** Places with a project. On screen its pin, and the name above that, come first. */
+const pins = projects.map(({ name, nodeId }) => ({ at: nodes[nodeId as NodeId], half: Math.max(24, name.length * 4 + 9) }))
+const PIN = { top: -76, bottom: 4 }
 
 interface Box {
   left: number
@@ -38,9 +38,9 @@ export const MapLabels = memo(function MapLabels({ camera }: { camera: MapCamera
       return { ...item, w: text.offsetWidth / 2 + 3, h: text.offsetHeight / 2 }
     })
     return camera.subscribe(({ k }, { width, height }) => {
-      const taken: Box[] = pins.map(([x, y]) => {
+      const taken: Box[] = pins.map(({ at: [x, y], half }) => {
         const at = camera.toScreen(x, y)
-        return { left: at.x + PIN.left, right: at.x + PIN.right, top: at.y + PIN.top, bottom: at.y + PIN.bottom }
+        return { left: at.x - half, right: at.x + half, top: at.y + PIN.top, bottom: at.y + PIN.bottom }
       })
       if (camera.covered) taken.push(camera.covered)
       items.forEach((item, index) => {
