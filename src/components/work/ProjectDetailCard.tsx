@@ -1,7 +1,9 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { ArrowIcon, CloseIcon } from '@/components/ui/icons'
+import { evidence } from '@/content/evidence'
 import { neighbours, projects, type Project } from '@/content/projects'
+import { Practice, Showcase } from './ProjectEvidence'
 import { ProjectGlyph } from './ProjectGlyph'
 
 interface ProjectDetailCardProps {
@@ -44,6 +46,7 @@ interface CardBodyProps {
 export function CardBody({ project, onClose, onVisit, decorative = false }: CardBodyProps) {
   const card = useRef<HTMLElement>(null)
   const { previous, next, position } = neighbours(project.id)
+  const proof = evidence[project.id] ?? {}
 
   useEffect(() => {
     if (!decorative) card.current?.focus({ preventScroll: true })
@@ -93,7 +96,16 @@ export function CardBody({ project, onClose, onVisit, decorative = false }: Card
           View on GitHub
           <ArrowIcon />
         </a>
+        {proof.links?.map(({ label, href }) => (
+          <a key={href} className="action action--quiet" href={href} target="_blank" rel="noreferrer">
+            {label}
+            <ArrowIcon />
+          </a>
+        ))}
       </div>
+      {proof.access && <p className="place-card__note">{proof.access}</p>}
+
+      <Showcase evidence={proof} />
 
       <section>
         <h4>The problem</h4>
@@ -117,6 +129,8 @@ export function CardBody({ project, onClose, onVisit, decorative = false }: Card
           ))}
         </ul>
       </section>
+
+      <Practice evidence={proof} />
 
       <section>
         <h4>Built with</h4>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import snapshot from '@/content/pulls.json'
+import { pullNotes } from '@/content/pullNotes'
 import { plainTitle, readPulls } from '@/content/pulls'
 
 const item = (change: object) => ({
@@ -35,6 +36,11 @@ describe('pull requests from GitHub', () => {
   it('only strips commit prefixes from titles', () => {
     expect(plainTitle('feat(data-grid)!: support sorting')).toBe('Support sorting')
     expect(plainTitle('Add a thing: part two')).toBe('Add a thing: part two')
+  })
+
+  it('only explains pull requests that exist', () => {
+    const known = snapshot.pulls.map(({ repo, number }) => `${repo}#${number}`)
+    expect(known).toEqual(expect.arrayContaining(Object.keys(pullNotes)))
   })
 
   it('ships a snapshot with both kinds', () => {

@@ -1,3 +1,4 @@
+import { pullNotes } from '@/content/pullNotes'
 import type { Pull } from '@/content/pulls'
 
 const RAMP = {
@@ -31,6 +32,7 @@ export function PullRoad({ state, title, pulls }: { state: Pull['state']; title:
             </svg>
             <a href={url} target="_blank" rel="noreferrer">
               <span className="pulls__title">{title}</span>
+              {pullNotes[`${repo}#${number}`] && <span className="pulls__note">{pullNotes[`${repo}#${number}`]}</span>}
               <span className="pulls__repo">
                 {repo} #{number}
               </span>

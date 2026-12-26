@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { contactLinks } from '@/content/profile'
+import { readFileSync } from 'node:fs'
+import { evidence } from '@/content/evidence'
 import { pages } from '@/content/pages'
 import { neighbours, projects } from '@/content/projects'
 import { readRoute } from '@/hooks/route'
@@ -52,5 +54,22 @@ describe('addresses', () => {
     const page = describePage(html, { path: '/a', title: 'A & "B"', description: 'C <d>' })
     expect(page).toContain('<title>A &amp; &quot;B&quot;</title>')
     expect(page).toContain('og:description" content="C &lt;d&gt;"')
+  })
+})
+
+describe('evidence', () => {
+  it('belongs to projects, and every project shows something or says why not', () => {
+    expect(Object.keys(evidence).sort()).toEqual(projects.map(({ id }) => id).sort())
+    for (const { image, record, session, missing } of Object.values(evidence))
+      expect(Boolean(image ?? record ?? session ?? missing)).toBe(true)
+  })
+
+  it('gives pictures their true size, so nothing moves when they load', () => {
+    for (const [id, { image }] of Object.entries(evidence)) {
+      if (!image) continue
+      // The size in a lossy WebP header.
+      const file = readFileSync(`src/assets/projects/${id}.webp`)
+      expect([id, file.readUInt16LE(26) & 0x3fff, file.readUInt16LE(28) & 0x3fff]).toEqual([id, image.width, image.height])
+    }
   })
 })

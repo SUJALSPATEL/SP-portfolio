@@ -238,6 +238,18 @@ test('markers, sheet and close-up stay aligned through zooming and panning', asy
   await expect(page.locator('.zoom-level__value')).toHaveText('1.0×')
 })
 
+test('a card shows the project at work, and its install command can be copied', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/work/skimroom')
+  const card = page.getByRole('dialog', { name: 'Skimroom' })
+  const picture = card.getByRole('img', { name: /local dashboard/ })
+  await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1280)
+  await expect(card.getByRole('link', { name: 'npm package' })).toHaveAttribute('href', 'https://www.npmjs.com/package/skimroom')
+  await card.getByRole('button', { name: 'Copy: npm install -g skimroom@alpha' }).click()
+  await expect(card.getByText('Copied to the clipboard')).toBeAttached()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('npm install -g skimroom@alpha')
+})
+
 test('the arrival pin stays visible beside the open card', async ({ page }) => {
   await openWork(page)
   await page.locator('#pick-claribb').click()

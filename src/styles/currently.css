@@ -173,7 +173,7 @@
   grid-template-columns: 1fr auto;
   column-gap: 1.5rem;
   min-height: 3.2rem;
-  padding-bottom: 0.55rem;
+  padding-bottom: 0.85rem;
   line-height: 1.4;
 }
 .pulls__title {
@@ -192,6 +192,13 @@
 }
 .pulls[data-state='open'] li:has(a:is(:hover, :focus-visible)) .ramp__arrow {
   fill: var(--ink);
+}
+.pulls__note {
+  grid-column: 1;
+  max-width: 34rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  text-wrap: pretty;
 }
 .pulls__repo {
   grid-column: 1;

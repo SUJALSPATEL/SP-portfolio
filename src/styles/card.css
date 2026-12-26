@@ -182,6 +182,128 @@
   margin-top: 1.4rem;
 }
 
+.place-card__note,
+.place-card figcaption {
+  max-width: 37rem;
+  margin-top: 0.7rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* What it looks like, and what it printed. */
+.shot,
+.record {
+  margin-top: 1.5rem;
+}
+.shot a {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-s);
+  box-shadow: 0 0 0 1px var(--line);
+  cursor: zoom-in;
+}
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--surface);
+}
+.record h4 {
+  margin-top: 0.8rem;
+}
+.record pre {
+  overflow-x: auto;
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-s);
+  background: #060606;
+  color: #d3d1c9;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  scrollbar-width: thin;
+}
+.record mark {
+  border-radius: 2px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.record b {
+  color: #f1efe9;
+  font-weight: 400;
+}
+.place-card__sheet > section li b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.commands span:first-child {
+  display: block;
+  margin-bottom: 0.3rem;
+}
+.command {
+  display: flex;
+  align-items: stretch;
+  max-width: 34rem;
+  border-radius: var(--radius-s);
+  background: #060606;
+}
+.command code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0.65rem 1rem;
+  color: #f1efe9;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+.command button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border-left: 1px solid var(--line);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.command button:hover {
+  background: var(--surface-hover);
+}
+
+.sizes {
+  width: 100%;
+  max-width: 37rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.sizes th {
+  padding: 0.45rem 1.2rem 0.45rem 0;
+  color: var(--ink);
+  font-weight: 450;
+  text-align: left;
+  vertical-align: top;
+}
+.sizes td {
+  width: 60%;
+  padding: 0.45rem 0;
+  font-variant-numeric: tabular-nums;
+}
+/* The whole line is the size before, the solid part what is left of it. */
+.sizes i {
+  display: block;
+  height: 4px;
+  margin-top: 0.35rem;
+  background: linear-gradient(90deg, var(--accent) calc(var(--rest) * 100%), var(--line-strong) 0);
+}
+
 /* On to the next place, always at hand. */
 .place-card__nav {
   position: sticky;
@@ -274,6 +396,12 @@
     height: 100%;
     transform-origin: top;
     animation-name: lay-road-down;
+  }
+  .record pre {
+    font-size: 0.75rem;
+  }
+  .sizes td {
+    width: 55%;
   }
   .place-card__nav {
     margin-inline: -1.5rem;
