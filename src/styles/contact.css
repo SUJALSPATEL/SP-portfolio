@@ -163,6 +163,15 @@
     font-size: 0.9375rem;
   }
 }
+/* Short rows, so the moon and sun stay in view and can be tapped. */
+@media (max-width: 479px) and (min-height: 501px) {
+  .contact-links__purpose {
+    display: none;
+  }
+  .contact-links svg {
+    grid-row: 1;
+  }
+}
 /* Phones on their side */
 @media (max-height: 500px) {
   .contact__content {

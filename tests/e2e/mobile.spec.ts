@@ -90,3 +90,13 @@ test('nothing sits under the route line on a phone held sideways', async ({ page
   await page.locator('#marker-skimroom').tap({ trial: true })
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
 })
+
+test('the resume is one tap away on the first screen', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Open to AI Engineer / Inference Engineering roles')).toBeInViewport()
+  const resume = page.locator('#about').getByRole('link', { name: 'View Resume' })
+  await expect(resume).toBeInViewport({ ratio: 1 })
+  await expect(resume).toHaveAttribute('target', '_blank')
+  await expect(resume).toHaveAttribute('rel', /noopener/)
+  await expect(resume).toHaveAttribute('href', /^https:\/\/docs\.google\.com\/document\//)
+})

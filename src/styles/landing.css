@@ -42,6 +42,12 @@
   line-height: 1.58;
   text-wrap: pretty;
 }
+.landing__open {
+  margin-top: 0.9rem;
+  font-size: 1.0625rem;
+  font-weight: 560;
+  line-height: 1.45;
+}
 .landing__actions {
   display: flex;
   flex-wrap: wrap;
@@ -92,6 +98,31 @@
   .landing__intro {
     font-size: 1.0625rem;
   }
+  .landing__open {
+    font-size: 1rem;
+  }
+  .landing__actions {
+    column-gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+}
+/* One row of actions, clear of the sun. Contact is in the bar just below. */
+@media (max-width: 479px) and (min-height: 501px) {
+  .landing__actions .action {
+    padding-inline: 1.05rem;
+  }
+  .landing__actions :is(.action svg, .text-link) {
+    display: none;
+  }
+}
+@media (max-width: 379px) and (min-height: 501px) {
+  .landing__copy {
+    padding-top: 20svh;
+  }
+  .landing__intro {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
 }
 /* Phones on their side */
 @media (max-height: 500px) {
@@ -122,6 +153,10 @@
     margin-top: 0.3rem;
     font-size: 1rem;
     line-height: 1.5;
+  }
+  .landing__open {
+    margin-top: 0.4rem;
+    font-size: 0.9375rem;
   }
   .landing__actions {
     margin-top: 0.9rem;
